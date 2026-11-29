@@ -102,10 +102,26 @@
         </div>
       </div>
 
+      <!-- Supplier: searchable dropdown (posts supplier_name as before, plus supplier_id when an existing one is picked) -->
       <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-700">
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400" for="supplier-name">Supplier</label>
-        <input id="supplier-name" type="text" name="supplier_name" list="supplier-options" class="sup-picker w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold" value="{{ supplier_value }}" placeholder="Search or type a supplier name">
-        <datalist id="supplier-options">{% for s in suppliers %}<option value="{{ s.name }}">{% endfor %}</datalist>
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400" for="supplier-name"><i class="fa-solid fa-truck-field text-amber-500 mr-1"></i> Supplier</label>
+          <a href="{% url 'supplier_list' %}" class="text-[10px] text-amber-600 hover:underline"><i class="fa-solid fa-gear"></i> Manage suppliers</a>
+        </div>
+        <div id="sup-box" class="relative">
+          <input type="hidden" name="supplier_id" id="supplier-id" value="">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+            <input id="supplier-name" type="text" name="supplier_name" value="{{ supplier_value }}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sup-list" aria-autocomplete="list"
+              placeholder="Search by name, phone or city..."
+              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-9 pr-[4.5rem] py-2.5 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-amber-500">
+            <button type="button" id="sup-clear" class="hidden absolute right-9 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-slate-400 hover:text-rose-500" title="Clear supplier" aria-label="Clear supplier"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" id="sup-toggle" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-slate-100 dark:hover:bg-slate-800" tabindex="-1" title="Show all suppliers" aria-label="Show all suppliers"><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
+          </div>
+          <div id="sup-list" role="listbox" class="hidden absolute z-30 mt-1 w-full max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl text-xs"></div>
+          <div id="sup-hint" class="mt-1.5 text-[11px] font-bold min-h-[16px]"></div>
+          <div id="sup-data" hidden>{% for s in suppliers %}<span data-id="{{ s.pk }}" data-name="{{ s.name }}" data-phone="{{ s.phone }}" data-city="{{ s.city }}"></span>{% endfor %}</div>
+        </div>
       </div>
 
       <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-700">
@@ -260,6 +276,97 @@
   });
   if (buyInput) buyInput.addEventListener('input', renderCosts);
   renderAll();
+})();
+</script>
+<script>
+(function () {
+  var box = document.getElementById('sup-box'); if (!box) return;
+  var input = document.getElementById('supplier-name'), idEl = document.getElementById('supplier-id'), list = document.getElementById('sup-list');
+  var hint = document.getElementById('sup-hint'), clearBtn = document.getElementById('sup-clear'), toggle = document.getElementById('sup-toggle');
+  var all = Array.prototype.map.call(document.querySelectorAll('#sup-data span'), function (s) {
+    var d = s.dataset; return { id: d.id, name: d.name || '', phone: d.phone || '', city: d.city || '' };
+  }).filter(function (s) { return s.name; });
+  var MAX = 50, shown = [], cursor = -1, open = false;
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var norm = function (t) { return String(t || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  function exact(q) { q = norm(q); return q ? all.filter(function (s) { return norm(s.name) === q; })[0] : null; }
+  function matches(q) {
+    var tokens = norm(q).split(' ').filter(Boolean);
+    if (!tokens.length) return all.slice();
+    var hits = all.filter(function (s) {
+      var hay = norm(s.name + ' ' + s.phone + ' ' + s.city);
+      return tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+    });
+    var full = norm(q);                                        // best matches first: name starts with it, then name contains it, then every word in the name, then phone/city hits
+    function score(s) {
+      var n = norm(s.name);
+      if (n.indexOf(full) === 0) return 0;
+      if (n.indexOf(full) !== -1) return 1;
+      if (tokens.every(function (t) { return n.indexOf(t) !== -1; })) return 2;
+      return 3;
+    }
+    return hits.map(function (s, i) { return { s: s, k: score(s), i: i }; })
+      .sort(function (a, b) { return a.k - b.k || a.i - b.i; })
+      .map(function (x) { return x.s; });
+  }
+  function mark(name, q) {
+    var i = norm(q) ? name.toLowerCase().indexOf(q.trim().toLowerCase()) : -1;
+    if (i < 0) return esc(name);
+    return esc(name.slice(0, i)) + '<mark class="bg-amber-200 dark:bg-amber-500/40 text-inherit rounded px-0.5">' + esc(name.slice(i, i + q.trim().length)) + '</mark>' + esc(name.slice(i + q.trim().length));
+  }
+  function setHint() {
+    var v = input.value.trim(), m = exact(v);
+    idEl.value = m ? m.id : '';
+    clearBtn.classList.toggle('hidden', !v);
+    if (!v) hint.innerHTML = '<span class="text-slate-400 font-medium">' + all.length + ' supplier' + (all.length === 1 ? '' : 's') + ' saved. Leave empty if unknown.</span>';
+    else if (m) hint.innerHTML = '<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Saved supplier' + (m.phone ? ' &middot; ' + esc(m.phone) : '') + (m.city ? ' &middot; ' + esc(m.city) : '') + '</span>';
+    else hint.innerHTML = '<span class="text-amber-600"><i class="fa-solid fa-circle-plus mr-1"></i>New supplier name: &ldquo;' + esc(v) + '&rdquo;</span>';
+  }
+  function render() {
+    var q = input.value, v = q.trim(), res = matches(v), extra = res.length > MAX;
+    shown = res.slice(0, MAX).map(function (s) { return { s: s }; });
+    var typedNew = v && !exact(v);
+    if (typedNew) shown.push({ add: v });
+    if (cursor >= shown.length || cursor < 0) cursor = shown.length ? 0 : -1;
+    var html = '';
+    shown.forEach(function (o, i) {
+      var on = i === cursor ? ' bg-amber-500/10' : '';
+      if (o.add !== undefined) {
+        html += '<div role="option" id="sup-o' + i + '" data-i="' + i + '" class="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-700 font-bold text-amber-600 cursor-pointer hover:bg-amber-500/10' + on + '"><i class="fa-solid fa-plus mr-1.5"></i>Use &ldquo;' + esc(o.add) + '&rdquo; as a new supplier</div>';
+      } else {
+        html += '<div role="option" id="sup-o' + i + '" data-i="' + i + '" class="px-3.5 py-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-amber-500/10' + on + '"><span class="font-bold truncate">' + mark(o.s.name, v) + '</span><span class="text-slate-400 font-mono text-[10px] shrink-0">' + esc([o.s.phone, o.s.city].filter(Boolean).join(' \u00b7 ')) + '</span></div>';
+      }
+    });
+    if (extra) html += '<div class="px-3.5 py-2 text-[11px] text-slate-400 border-t border-slate-100 dark:border-slate-700">Showing the first ' + MAX + ' of ' + res.length + ' matches. Type more to narrow down.</div>';
+    if (!html) html = '<div class="px-3.5 py-3 text-slate-400">No suppliers saved yet. Type a name to add one.</div>';
+    list.innerHTML = html;
+    var cur = document.getElementById('sup-o' + cursor);
+    if (cur) { input.setAttribute('aria-activedescendant', 'sup-o' + cursor); cur.scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+  }
+  function show() { open = true; list.classList.remove('hidden'); input.setAttribute('aria-expanded', 'true'); render(); }
+  function hide() { open = false; list.classList.add('hidden'); input.setAttribute('aria-expanded', 'false'); cursor = -1; }
+  function choose(i) {
+    var o = shown[i]; if (!o) return;
+    input.value = o.add !== undefined ? o.add : o.s.name;
+    setHint(); hide();
+  }
+  input.addEventListener('focus', function () { cursor = -1; show(); input.select(); });
+  input.addEventListener('input', function () { cursor = -1; setHint(); show(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) show(); else { cursor = Math.min(shown.length - 1, cursor + 1); render(); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (open) { cursor = Math.max(0, cursor - 1); render(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (open && cursor >= 0) choose(cursor); else hide(); }   // Enter never submits the form from this box
+    else if (e.key === 'Escape') { hide(); }
+    else if (e.key === 'Tab') { hide(); }
+  });
+  list.addEventListener('mousedown', function (e) {
+    var o = e.target.closest('[data-i]'); if (!o) return;
+    e.preventDefault(); choose(parseInt(o.dataset.i, 10));
+  });
+  toggle.addEventListener('mousedown', function (e) { e.preventDefault(); if (open) hide(); else { input.focus(); cursor = -1; show(); } });
+  clearBtn.addEventListener('click', function () { input.value = ''; setHint(); input.focus(); show(); });
+  document.addEventListener('mousedown', function (e) { if (open && !box.contains(e.target)) hide(); });
+  setHint();
 })();
 </script>
 {% endblock %}
