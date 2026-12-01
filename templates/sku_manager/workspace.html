@@ -3,149 +3,162 @@
 {% block title %}Workspace Tools - Tatkal Pick{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto space-y-6">
+<div class="max-w-6xl mx-auto space-y-8">
 
   <!-- Header -->
-  <header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-4">
-    <div>
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold uppercase tracking-wider mb-1.5">
-        <i class="fa-solid fa-screwdriver-wrench"></i> Operations Hub
-      </div>
-      <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Workspace Tools</h1>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Manage B2B catalogs, warehouse storage bins, sales channels, and dispatch audit trails from one place.</p>
-    </div>
+  <header class="border-b border-slate-200 dark:border-slate-800 pb-5">
+    <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Workspace Tools</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">Everything around your stock in one place: selling tools, warehouse setup, and your records.</p>
   </header>
 
-  <!-- Tools Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+  <!-- ===== Selling ===== -->
+  <section aria-labelledby="ws-sell" class="space-y-3">
+    <h2 id="ws-sell" class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Selling</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
 
-    <!-- 1. Catalog Generator -->
-    <a href="{% url 'catalog_generator' %}" class="group bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
-      <div class="flex items-start justify-between gap-4">
+      <a href="{% url 'catalog_generator' %}" class="ws-card group">
         <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 flex items-center justify-center text-xl shrink-0 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
-            <i class="fa-solid fa-book-open"></i>
-          </div>
-          <div>
-            <h2 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-indigo-500 transition-colors">Catalog Generator</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Filter products by category, customize Buying, Wholesale, or Reselling price visibility, and download A4 PDF catalogs.
-            </p>
+          <span class="ws-icon"><i class="fa-solid fa-book-open"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Catalog Generator</h3>
+            <p class="ws-desc">Pick products by category, choose which prices to show, and download an A4 PDF catalog.</p>
           </div>
         </div>
-        <i class="fa-solid fa-arrow-right text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all mt-1"></i>
-      </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
-        <span class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Total Catalog Items</span>
-        <span class="font-mono font-black text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded-lg">{{ products_count }} SKUs</span>
-      </div>
-    </a>
+        <div class="ws-foot"><span class="ws-count">{{ products_count }} <span>SKUs</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
-    <!-- 2. Storage Units -->
-    <a href="{% url 'box_manager' %}" class="group bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-amber-500 dark:hover:border-amber-500 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
-      <div class="flex items-start justify-between gap-4">
+      <a href="{% url 'price_list' %}" class="ws-card group">
         <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center text-xl shrink-0 group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors">
-            <i class="fa-solid fa-box-archive"></i>
-          </div>
-          <div>
-            <h2 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">Storage Units</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Create and manage physical warehouse bins, drawers, and unique color-coded tags for fast product picking.
-            </p>
+          <span class="ws-icon"><i class="fa-solid fa-tags"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Price Lists</h3>
+            <p class="ws-desc">Edit Buying, Wholesale, Reselling and Retail prices of every product on one page.</p>
           </div>
         </div>
-        <i class="fa-solid fa-arrow-right text-slate-300 dark:text-slate-600 group-hover:text-amber-500 group-hover:translate-x-1 transition-all mt-1"></i>
-      </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
-        <span class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Configured Bins</span>
-        <span class="font-mono font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-lg">{{ boxes_count }} Units</span>
-      </div>
-    </a>
+        <div class="ws-foot"><span class="ws-count"><span>4 price lists</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
-    <!-- 3. Marketplaces -->
-    <a href="{% url 'platform_manager' %}" class="group bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-purple-500 dark:hover:border-purple-500 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
-      <div class="flex items-start justify-between gap-4">
+      <a href="{% url 'platform_manager' %}" class="ws-card group">
         <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-500 border border-purple-500/20 flex items-center justify-center text-xl shrink-0 group-hover:bg-purple-500 group-hover:text-white transition-colors">
-            <i class="fa-solid fa-shop"></i>
-          </div>
-          <div>
-            <h2 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-purple-500 transition-colors">Marketplaces</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Add or remove selling channels (Meesho, Amazon, Flipkart, Website, etc.) and manage channel-specific pricing.
-            </p>
+          <span class="ws-icon"><i class="fa-solid fa-shop"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Marketplaces</h3>
+            <p class="ws-desc">Add or remove selling channels such as Meesho, Amazon, Flipkart and your website.</p>
           </div>
         </div>
-        <i class="fa-solid fa-arrow-right text-slate-300 dark:text-slate-600 group-hover:text-purple-500 group-hover:translate-x-1 transition-all mt-1"></i>
-      </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
-        <span class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Active Channels</span>
-        <span class="font-mono font-black text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-lg">{{ platforms_count }} Channels</span>
-      </div>
-    </a>
+        <div class="ws-foot"><span class="ws-count">{{ platforms_count }} <span>channels</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
-    <!-- 4. Dispatch Audit -->
-    <a href="{% url 'dispatch_logs' %}" class="group bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
-      <div class="flex items-start justify-between gap-4">
+    </div>
+  </section>
+
+  <!-- ===== Warehouse ===== -->
+  <section aria-labelledby="ws-wh" class="space-y-3">
+    <h2 id="ws-wh" class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Warehouse</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+
+      <a href="{% url 'box_manager' %}" class="ws-card group">
         <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center text-xl shrink-0 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-          </div>
-          <div>
-            <h2 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">Dispatch Audit</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Inspect the complete timestamped history of every scanned QR tag, order ID, sold rate, and remaining stock.
-            </p>
+          <span class="ws-icon"><i class="fa-solid fa-box-archive"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Storage Units</h3>
+            <p class="ws-desc">Create bins and drawers with colour tags so every product has a place to be picked from.</p>
           </div>
         </div>
-        <i class="fa-solid fa-arrow-right text-slate-300 dark:text-slate-600 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all mt-1"></i>
-      </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
-        <span class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Recorded Dispatches</span>
-        <span class="font-mono font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg">{{ dispatch_count }} Logs</span>
-      </div>
-    </a>
+        <div class="ws-foot"><span class="ws-count">{{ boxes_count }} <span>units</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
-    <!-- 5. Packaging Materials -->
-    <a href="{% url 'packaging_manager' %}" class="group bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-violet-500 dark:hover:border-violet-500 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
-      <div class="flex items-start justify-between gap-4">
+      <a href="{% url 'packaging_manager' %}" class="ws-card group">
         <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-500 border border-violet-500/20 flex items-center justify-center text-xl shrink-0 group-hover:bg-violet-500 group-hover:text-white transition-colors">
-            <i class="fa-solid fa-box-open"></i>
-          </div>
-          <div>
-            <h2 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-violet-500 transition-colors">Packaging Materials</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Add jewelry boxes, poly bags, thank-you cards and stickers with per-piece cost for accurate profit margin calculation.
-            </p>
+          <span class="ws-icon"><i class="fa-solid fa-box-open"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Packaging Materials</h3>
+            <p class="ws-desc">Boxes, poly bags, cards and stickers with a cost per piece, so profit is worked out correctly.</p>
           </div>
         </div>
-        <i class="fa-solid fa-arrow-right text-slate-300 dark:text-slate-600 group-hover:text-violet-500 group-hover:translate-x-1 transition-all mt-1"></i>
-      </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
-        <span class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Configured Items</span>
-        <span class="font-mono font-black text-violet-600 dark:text-violet-400 bg-violet-500/10 px-2.5 py-0.5 rounded-lg">{{ packaging_count }} Materials</span>
-      </div>
-    </a>
+        <div class="ws-foot"><span class="ws-count">{{ packaging_count }} <span>materials</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
-    <!-- 6. Export Data Center -->
-    <a href="{% url 'export_center' %}" class="md:col-span-2 group bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-blue-500 dark:hover:border-blue-500 rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center text-xl shrink-0 group-hover:bg-blue-500 group-hover:text-white transition-colors">
-          <i class="fa-solid fa-cloud-arrow-down"></i>
+      <a href="{% url 'supplier_list' %}" class="ws-card group">
+        <div class="flex items-start gap-4">
+          <span class="ws-icon"><i class="fa-solid fa-truck-field"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Suppliers</h3>
+            <p class="ws-desc">Names, phone numbers and GST of the people you buy from, linked to each stock batch.</p>
+          </div>
         </div>
-        <div>
-          <h2 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-blue-500 transition-colors">Export Data Center</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Download centralized CSV and Excel backups for Master Inventory, Scanned Orders, Dispatch Logs, and Stock Batches.
-          </p>
+        <div class="ws-foot"><span class="ws-count"><span>Open list</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- ===== Records & data ===== -->
+  <section aria-labelledby="ws-data" class="space-y-3">
+    <h2 id="ws-data" class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Records and data</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+
+      <a href="{% url 'dispatch_logs' %}" class="ws-card group">
+        <div class="flex items-start gap-4">
+          <span class="ws-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Dispatch Audit</h3>
+            <p class="ws-desc">Every scanned QR tag with its order ID, sold rate and remaining stock, in time order.</p>
+          </div>
         </div>
-      </div>
-      <i class="fa-solid fa-arrow-right text-slate-300 dark:text-slate-600 group-hover:text-blue-500 group-hover:translate-x-1 transition-all"></i>
-    </a>
+        <div class="ws-foot"><span class="ws-count">{{ dispatch_count }} <span>logs</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
+      <a href="{% url 'import_center' %}" class="ws-card group">
+        <div class="flex items-start gap-4">
+          <span class="ws-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Import Data</h3>
+            <p class="ws-desc">Bring in products, stock batches or suppliers from Excel or CSV and match your columns.</p>
+          </div>
+        </div>
+        <div class="ws-foot"><span class="ws-count"><span>Excel / CSV</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
 
-  </div>
+      <a href="{% url 'export_center' %}" class="ws-card group">
+        <div class="flex items-start gap-4">
+          <span class="ws-icon"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+          <div class="min-w-0">
+            <h3 class="ws-title">Export Data Center</h3>
+            <p class="ws-desc">Download CSV and Excel copies of inventory, scanned orders, dispatch logs and stock batches.</p>
+          </div>
+        </div>
+        <div class="ws-foot"><span class="ws-count"><span>CSV / Excel</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+      </a>
+
+    </div>
+  </section>
+
 </div>
+
+<style>
+  /* One accent (amber) for the whole page; everything else is neutral. */
+  .ws-card{display:flex;flex-direction:column;justify-content:space-between;gap:1.25rem;padding:1.25rem;border-radius:1rem;
+    background:#fff;border:1px solid rgb(226 232 240);transition:border-color .15s,box-shadow .15s,transform .15s}
+  .dark .ws-card{background:rgb(30 41 59 / .7);border-color:rgb(51 65 85 / .7)}
+  .ws-card:hover{border-color:rgb(245 158 11);box-shadow:0 8px 24px -12px rgb(245 158 11 / .45);transform:translateY(-1px)}
+  .ws-card:focus-visible{outline:2px solid rgb(245 158 11);outline-offset:2px}
+  .ws-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.5rem;height:2.5rem;border-radius:.75rem;font-size:1rem;
+    background:rgb(241 245 249);color:rgb(71 85 105);transition:background .15s,color .15s}
+  .dark .ws-icon{background:rgb(15 23 42);color:rgb(148 163 184)}
+  .ws-card:hover .ws-icon{background:rgb(245 158 11);color:rgb(15 23 42)}
+  .ws-title{font-size:1rem;line-height:1.3;font-weight:800;color:rgb(15 23 42)}
+  .dark .ws-title{color:#fff}
+  .ws-desc{margin-top:.25rem;font-size:.75rem;line-height:1.55;color:rgb(100 116 139)}
+  .dark .ws-desc{color:rgb(148 163 184)}
+  .ws-foot{display:flex;align-items:center;justify-content:space-between;padding-top:.75rem;border-top:1px solid rgb(241 245 249)}
+  .dark .ws-foot{border-top-color:rgb(51 65 85 / .6)}
+  .ws-count{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;font-weight:800;color:rgb(180 83 9)}
+  .dark .ws-count{color:rgb(251 191 36)}
+  .ws-count span{font-family:inherit;font-weight:600;font-size:.7rem;color:rgb(100 116 139)}
+  .dark .ws-count span{color:rgb(148 163 184)}
+  .ws-arrow{font-size:.75rem;color:rgb(148 163 184);transition:transform .15s,color .15s}
+  .ws-card:hover .ws-arrow{transform:translateX(3px);color:rgb(245 158 11)}
+  @media (prefers-reduced-motion:reduce){.ws-card,.ws-icon,.ws-arrow{transition:none}.ws-card:hover{transform:none}}
+</style>
 {% endblock %}
