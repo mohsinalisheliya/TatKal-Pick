@@ -57,7 +57,7 @@
   <!-- Screen Header -->
   <header class="no-print flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-4">
     <div>
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs font-semibold uppercase tracking-wider mb-2">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold uppercase tracking-wider mb-2">
         <i class="fa-solid fa-book-open"></i> B2B Catalog Engine
       </div>
       <h1 class="text-2xl font-black text-slate-900 dark:text-white">Catalog Generator</h1>
@@ -71,24 +71,24 @@
         <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">Show Prices:</span>
         
         <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer text-slate-700 dark:text-slate-300">
-          <input type="checkbox" id="chkBuying" checked onchange="updatePriceVisibility()" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600 cursor-pointer">
+          <input type="checkbox" id="chkBuying" checked onchange="updatePriceVisibility()" class="w-4 h-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500 cursor-pointer">
           Buying
         </label>
         
         <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer text-slate-700 dark:text-slate-300">
-          <input type="checkbox" id="chkWholesale" checked onchange="updatePriceVisibility()" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600 cursor-pointer">
+          <input type="checkbox" id="chkWholesale" checked onchange="updatePriceVisibility()" class="w-4 h-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500 cursor-pointer">
           Wholesale
         </label>
         
         <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer text-slate-700 dark:text-slate-300">
-          <input type="checkbox" id="chkReselling" checked onchange="updatePriceVisibility()" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600 cursor-pointer">
+          <input type="checkbox" id="chkReselling" checked onchange="updatePriceVisibility()" class="w-4 h-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500 cursor-pointer">
           Reselling
         </label>
       </div>
 
       <!-- Category Filter -->
       <form method="GET" class="flex items-center m-0">
-        <select name="category" onchange="this.form.submit()" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none cursor-pointer focus:border-indigo-500 transition shadow-sm">
+        <select name="category" onchange="this.form.submit()" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none cursor-pointer focus:border-amber-500 transition shadow-sm">
           <option value="">All Categories</option>
           {% for cat in categories %}
             <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
@@ -97,7 +97,7 @@
       </form>
 
       <!-- Direct Save as PDF Button -->
-      <button type="button" id="pdfBtn" onclick="triggerPDFSave()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition shadow-md shadow-indigo-600/20 whitespace-nowrap">
+      <button type="button" id="pdfBtn" onclick="triggerPDFSave()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition shadow-md shadow-amber-500/20 whitespace-nowrap">
         <i class="fa-solid fa-file-pdf text-base"></i>
         Download PDF Directly
       </button>
@@ -107,7 +107,7 @@
   <!-- Selection Controls (Hidden on Print) -->
   <div class="no-print flex items-center justify-between bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-3 rounded-2xl shadow-sm">
     <label class="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-      <input type="checkbox" id="selectAll" class="w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600" checked>
+      <input type="checkbox" id="selectAll" class="w-5 h-5 rounded border-slate-300 text-amber-500 focus:ring-amber-500" checked>
       Select All Products
     </label>
     <span class="text-xs text-slate-500 font-mono"><span id="selectedCount">{{ products|length }}</span> / {{ products|length }} Selected</span>
@@ -133,7 +133,7 @@
             
             <!-- Specific Selection Checkbox (Hidden in PDF) -->
             <div class="absolute top-2 left-2 z-10 no-print">
-              <input type="checkbox" class="product-checkbox w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600 shadow-sm cursor-pointer" checked>
+              <input type="checkbox" class="product-checkbox w-5 h-5 rounded border-slate-300 text-amber-500 focus:ring-amber-500 shadow-sm cursor-pointer" checked>
             </div>
 
             <!-- Image -->
@@ -166,9 +166,9 @@
                 <span class="block text-[10px] font-black text-slate-800 dark:text-slate-200 mt-0.5 font-mono">{{ currency }}{{ item.purchase_price }}</span>
               </div>
               
-              <div class="price-item price-wholesale bg-indigo-50 dark:bg-indigo-950/20 rounded p-1.5 border border-indigo-100 dark:border-indigo-900/50">
-                <span class="block text-[7px] font-bold uppercase text-indigo-500">Wholesale</span>
-                <span class="block text-[10px] font-black text-indigo-700 dark:text-indigo-400 mt-0.5 font-mono">{{ currency }}{{ item.wholesale_price }}</span>
+              <div class="price-item price-wholesale bg-amber-50 dark:bg-amber-950/20 rounded p-1.5 border border-amber-100 dark:border-amber-900/50">
+                <span class="block text-[7px] font-bold uppercase text-amber-500">Wholesale</span>
+                <span class="block text-[10px] font-black text-amber-700 dark:text-amber-400 mt-0.5 font-mono">{{ currency }}{{ item.wholesale_price }}</span>
               </div>
               
               <div class="price-item price-reselling bg-emerald-50 dark:bg-emerald-950/20 rounded p-1.5 border border-emerald-100 dark:border-emerald-900/50">
