@@ -512,7 +512,7 @@ class ExportDateRangeTests(TestCase):
 		old_timestamp = timezone.now() - timedelta(days=40)
 		MarketplaceOrder.objects.filter(pk=old_order.pk).update(created_at=old_timestamp)
 
-		current_log = DispatchLog.objects.create(
+		DispatchLog.objects.create(
 			sku=self.item, platform_name='Current Dispatch', quantity=1, sold_price=20,
 		)
 		old_log = DispatchLog.objects.create(
@@ -568,11 +568,12 @@ class ExportDateRangeTests(TestCase):
 			created_at=now - timedelta(days=40),
 		)
 		today = timezone.localdate()
-		response = self.client.get(reverse('export_returns_csv'), {
+		params = {
 			'range': 'custom',
 			'start_date': (today - timedelta(days=2)).isoformat(),
 			'end_date': today.isoformat(),
-		})
+		}
+		response = self.client.get(reverse('export_returns_csv'), params)
 		exported = response.content.decode()
 
 		self.assertEqual(response.status_code, 200)
@@ -582,6 +583,13 @@ class ExportDateRangeTests(TestCase):
 		self.assertIn('Manual Return/RTO', exported)
 		self.assertNotIn(old_order.order_id, exported)
 		self.assertNotIn('OLD-MANUAL-RETURN', exported)
+
+		center = self.client.get(reverse('export_center'), params)
+		self.assertEqual(center.context['return_count'], 2)
+		self.assertContains(center, 'Last week (7 days)')
+		self.assertContains(center, 'Last month (30 days)')
+		self.assertContains(center, 'Custom date range')
+		self.assertContains(center, 'Returns &amp; Cancellations')
 
 
 class ProductDetailTests(TestCase):
