@@ -3,309 +3,267 @@
 {% block title %}{% if is_edit %}Modify Product: {{ product.sku }}{% else %}Add Product{% endif %} - Tatkal Pick{% endblock %}
 
 {% block content %}
-<div class="space-y-4 max-w-6xl mx-auto">
+<div class="max-w-7xl mx-auto flex flex-col gap-3 lg:h-[calc(100vh-7rem)]">
 
   <!-- ===== HEADER ===== -->
-  <header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 gap-3">
-    <div>
-      <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider mb-1
-        {% if is_edit %}bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20{% else %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20{% endif %}">
-        <i class="fa-solid {% if is_edit %}fa-pen{% else %}fa-tags{% endif %} text-xs"></i>
-        {% if is_edit %}Edit Mode{% else %}Catalog Master{% endif %}
+  <header class="flex items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="pm-tile w-11 h-11 text-lg"><i class="fa-solid {% if is_edit %}fa-pen{% else %}fa-tags{% endif %}"></i></span>
+      <div class="min-w-0">
+        <h1 class="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight truncate">
+          {% if is_edit %}Modify: <span class="font-mono text-amber-600 dark:text-amber-400">{{ product.sku }}</span>{% else %}Add New Product{% endif %}
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+          {% if is_edit %}Update specs without touching warehouse stock or pricing.{% else %}Fill the specifications and the SKU is compiled automatically.{% endif %}
+        </p>
       </div>
-      <h1 class="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-        {% if is_edit %}Modify: <span class="font-mono text-amber-500">{{ product.sku }}</span>{% else %}Add New Product{% endif %}
-      </h1>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-        {% if is_edit %}Update specs without touching warehouse stock or pricing.{% else %}Configure specifications and auto-compile a standardized SKU.{% endif %}
-      </p>
     </div>
 
-    <div class="flex items-center gap-2 self-start sm:self-auto">
+    <div class="flex items-center gap-2 shrink-0">
       {% if is_edit %}
-        <a href="{% url 'product_list' %}"
-           class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold px-3 py-2 rounded-xl text-xs transition border border-slate-200 dark:border-slate-700">
-          <i class="fa-solid fa-xmark text-xs"></i> Cancel
-        </a>
+        <a href="{% url 'product_list' %}" class="pm-btn-ghost"><i class="fa-solid fa-xmark text-xs"></i> <span class="hidden sm:inline">Cancel</span></a>
       {% endif %}
-      <a href="{% url 'product_list' %}"
-         class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition shadow-sm shadow-blue-600/20">
-        <i class="fa-solid fa-list text-xs"></i>
-        Product List
-        <span class="bg-blue-700/80 px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold">{{ products_count }}</span>
+      <a href="{% url 'product_list' %}" class="pm-btn-ghost">
+        <i class="fa-solid fa-list text-xs"></i> <span class="hidden sm:inline">Product List</span>
+        <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400">{{ products_count }}</span>
       </a>
     </div>
   </header>
 
-  <!-- ===== UNIFIED PRODUCT FORM ===== -->
+  <!-- ===== FORM ===== -->
   <form method="POST" enctype="multipart/form-data"
         action="{% if is_edit %}{% url 'product_edit_details' product.pk %}{% else %}{% url 'product_master' %}{% endif %}"
-        class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        class="flex flex-col gap-3 flex-1 min-h-0">
     {% csrf_token %}
 
-    <!-- Form Errors -->
     {% if form_errors %}
-      <div role="alert" class="lg:col-span-12 rounded-xl border border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 flex gap-3">
-        <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 flex-shrink-0"></i>
+      <div role="alert" class="shrink-0 rounded-xl border border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300 flex gap-3">
+        <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5"></i>
         <div>
-          <p class="font-bold mb-1">Product could not be saved:</p>
+          <p class="font-bold mb-0.5">Product could not be saved:</p>
           {% for error in form_errors %}<p>{{ error }}</p>{% endfor %}
         </div>
       </div>
     {% endif %}
 
-    <!-- ===== COLUMN 1: Product Attributes ===== -->
-    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
 
-      <!-- Card Header -->
-      <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700/60 px-4 py-3">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-          <i class="fa-solid fa-cube text-amber-500"></i> Product Attributes
-        </span>
-        <span class="text-[10px] text-slate-400 font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">CAT-STY-NAM-COL-SIZ-NUM</span>
-      </div>
-
-      <div class="p-4 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
-          <!-- Category -->
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
-              <i class="fa-solid fa-layer-group mr-1 text-slate-400"></i>
-              Category <span class="text-rose-500">*</span>
-            </label>
-            <select name="category" id="fieldCategory" required
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-              <option value="" disabled {% if not selected_category %}selected{% endif %}>-- Select Category --</option>
-              {% for code, label in jewelry_categories %}
-                <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ code }} - {{ label }}</option>
-              {% endfor %}
-              {% if is_edit and selected_category and selected_category not in jewelry_category_codes %}
-                <option value="{{ selected_category }}" selected>Existing - {{ selected_category }}</option>
-              {% endif %}
-            </select>
-          </div>
-
-          <!-- Style -->
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
-              <i class="fa-solid fa-wand-magic-sparkles mr-1 text-slate-400"></i>
-              Style / Pattern
-            </label>
-            <input type="text" name="style" id="fieldStyle" placeholder="e.g. SLIM, PND, CAS" maxlength="10"
-              value="{% if is_edit %}{{ product.style }}{% endif %}"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-          </div>
-
-          <!-- Name -->
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
-              <i class="fa-solid fa-font mr-1 text-slate-400"></i>
-              Product Name <span class="text-rose-500">*</span>
-            </label>
-            <input type="text" name="name" id="fieldName" required placeholder="e.g. AERO, POLO" maxlength="20"
-              value="{% if is_edit %}{{ product.name }}{% endif %}"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono uppercase font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-          </div>
-
-          <!-- Design -->
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
-              <i class="fa-solid fa-pen-nib mr-1 text-slate-400"></i>
-              Design / Model <span class="text-slate-400 font-normal normal-case">(optional)</span>
-            </label>
-            <input type="text" name="design_model" id="fieldDesign" placeholder="e.g. VINE, PUFFHRT" maxlength="20"
-              value="{% if is_edit %}{{ product.design_model }}{% endif %}"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-          </div>
-
-          <!-- Color -->
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
-              <i class="fa-solid fa-palette mr-1 text-slate-400"></i>
-              Color Variant
-            </label>
-            <select name="color" id="fieldColor"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-              <option value="BLK" {% if is_edit and product.color == 'BLK' %}selected{% elif not is_edit %}selected{% endif %}>BLK - Black</option>
-              <option value="WHT" {% if is_edit and product.color == 'WHT' %}selected{% endif %}>WHT - White</option>
-              <option value="BLU" {% if is_edit and product.color == 'BLU' %}selected{% endif %}>BLU - Blue / Navy</option>
-              <option value="RED" {% if is_edit and product.color == 'RED' %}selected{% endif %}>RED - Red / Crimson</option>
-              <option value="GRN" {% if is_edit and product.color == 'GRN' %}selected{% endif %}>GRN - Green / Olive</option>
-              <option value="GLD" {% if is_edit and product.color == 'GLD' %}selected{% endif %}>GLD - Gold / Yellow</option>
-              <option value="SLV" {% if is_edit and product.color == 'SLV' %}selected{% endif %}>SLV - Silver / Grey</option>
-              <option value="BRN" {% if is_edit and product.color == 'BRN' %}selected{% endif %}>BRN - Brown / Tan</option>
-              <option value="MTC" {% if is_edit and product.color == 'MTC' %}selected{% endif %}>MTC - Multi-Color</option>
-            </select>
-          </div>
-
-          <!-- Size -->
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
-              <i class="fa-solid fa-ruler mr-1 text-slate-400"></i>
-              Size / Dimension
-            </label>
-            <select name="size" id="fieldSize"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-              <option value="FREE" {% if is_edit and product.size == 'FREE' %}selected{% elif not is_edit %}selected{% endif %}>FREE - Standard / Free Size</option>
-              <option value="S"    {% if is_edit and product.size == 'S'    %}selected{% endif %}>S - Small</option>
-              <option value="M"    {% if is_edit and product.size == 'M'    %}selected{% endif %}>M - Medium</option>
-              <option value="L"    {% if is_edit and product.size == 'L'    %}selected{% endif %}>L - Large</option>
-              <option value="XL"   {% if is_edit and product.size == 'XL'   %}selected{% endif %}>XL - Extra Large</option>
-              <option value="ADJ"  {% if is_edit and product.size == 'ADJ'  %}selected{% endif %}>ADJ - Adjustable</option>
-            </select>
-          </div>
-
-          <!-- Sequence Number -->
-          <div class="sm:col-span-2">
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
-                <i class="fa-solid fa-hashtag mr-1 text-slate-400"></i>
-                Sequence Number
-              </label>
-              {% if not is_edit %}
-                <button type="button" id="autoIncBtn"
-                  class="text-[10px] text-amber-600 dark:text-amber-400 font-bold hover:underline inline-flex items-center gap-1">
-                  <i class="fa-solid fa-rotate text-[9px]"></i> Auto Generate
-                </button>
-              {% endif %}
-            </div>
-            <input type="text" name="number" id="fieldNumber" maxlength="6" value="{{ next_serial }}"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-          </div>
+      <!-- ===== LEFT: attributes ===== -->
+      <section class="pm-panel lg:col-span-7 flex flex-col min-h-0">
+        <div class="pm-head">
+          <span class="pm-head-t"><i class="fa-solid fa-cube text-amber-500"></i> Product attributes</span>
+          <span class="text-[10px] text-slate-400 font-mono">CAT-STY-NAM-COL-SIZ-NUM</span>
         </div>
 
-        <!-- Image Upload -->
-        <div class="pt-1 border-t border-slate-100 dark:border-slate-700/60">
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-            <i class="fa-solid fa-image mr-1 text-slate-400"></i>
-            Product Photo
-          </label>
-          <div class="flex items-center gap-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5">
-            <div class="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 overflow-hidden flex items-center justify-center flex-shrink-0">
-              <img id="formImgPreview"
-                src="{% if is_edit and product.image %}{{ product.image.url }}{% else %}https://placehold.co/100x100/1e293b/94a3b8?text=Photo{% endif %}"
-                class="w-full h-full object-cover">
+        <div class="p-4 flex flex-col gap-4 flex-1 min-h-0 lg:overflow-y-auto">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+            <div>
+              <label class="pm-label" for="fieldCategory">Category <span class="text-rose-500">*</span></label>
+              <select name="category" id="fieldCategory" required class="pm-input">
+                <option value="" disabled {% if not selected_category %}selected{% endif %}>Select category</option>
+                {% for code, label in jewelry_categories %}
+                  <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ code }} - {{ label }}</option>
+                {% endfor %}
+                {% if is_edit and selected_category and selected_category not in jewelry_category_codes %}
+                  <option value="{{ selected_category }}" selected>Existing - {{ selected_category }}</option>
+                {% endif %}
+              </select>
             </div>
-            <div class="flex-1 overflow-hidden">
-              <input type="file" name="image" id="fieldImage" accept="image/*"
-                class="text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-amber-500 file:text-slate-950 cursor-pointer w-full">
+
+            <div>
+              <label class="pm-label" for="fieldStyle">Style / Pattern</label>
+              <input type="text" name="style" id="fieldStyle" placeholder="SLIM, PND, CAS" maxlength="10"
+                value="{% if is_edit %}{{ product.style }}{% endif %}" class="pm-input font-mono uppercase">
+            </div>
+
+            <div>
+              <label class="pm-label" for="fieldName">Product name <span class="text-rose-500">*</span></label>
+              <input type="text" name="name" id="fieldName" required placeholder="AERO, POLO" maxlength="20"
+                value="{% if is_edit %}{{ product.name }}{% endif %}" class="pm-input font-mono uppercase font-bold">
+            </div>
+
+            <div>
+              <label class="pm-label" for="fieldDesign">Design / Model <span class="normal-case font-medium text-slate-400">(optional)</span></label>
+              <input type="text" name="design_model" id="fieldDesign" placeholder="VINE, PUFFHRT" maxlength="20"
+                value="{% if is_edit %}{{ product.design_model }}{% endif %}" class="pm-input font-mono uppercase">
+            </div>
+
+            <div>
+              <label class="pm-label" for="fieldColor">Color variant</label>
+              <select name="color" id="fieldColor" class="pm-input">
+                <option value="BLK" {% if is_edit and product.color == 'BLK' %}selected{% elif not is_edit %}selected{% endif %}>BLK - Black</option>
+                <option value="WHT" {% if is_edit and product.color == 'WHT' %}selected{% endif %}>WHT - White</option>
+                <option value="BLU" {% if is_edit and product.color == 'BLU' %}selected{% endif %}>BLU - Blue / Navy</option>
+                <option value="RED" {% if is_edit and product.color == 'RED' %}selected{% endif %}>RED - Red / Crimson</option>
+                <option value="GRN" {% if is_edit and product.color == 'GRN' %}selected{% endif %}>GRN - Green / Olive</option>
+                <option value="GLD" {% if is_edit and product.color == 'GLD' %}selected{% endif %}>GLD - Gold / Yellow</option>
+                <option value="SLV" {% if is_edit and product.color == 'SLV' %}selected{% endif %}>SLV - Silver / Grey</option>
+                <option value="BRN" {% if is_edit and product.color == 'BRN' %}selected{% endif %}>BRN - Brown / Tan</option>
+                <option value="MTC" {% if is_edit and product.color == 'MTC' %}selected{% endif %}>MTC - Multi-Color</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="pm-label" for="fieldSize">Size / Dimension</label>
+              <select name="size" id="fieldSize" class="pm-input">
+                <option value="FREE" {% if is_edit and product.size == 'FREE' %}selected{% elif not is_edit %}selected{% endif %}>FREE - Free size</option>
+                <option value="S"    {% if is_edit and product.size == 'S'    %}selected{% endif %}>S - Small</option>
+                <option value="M"    {% if is_edit and product.size == 'M'    %}selected{% endif %}>M - Medium</option>
+                <option value="L"    {% if is_edit and product.size == 'L'    %}selected{% endif %}>L - Large</option>
+                <option value="XL"   {% if is_edit and product.size == 'XL'   %}selected{% endif %}>XL - Extra Large</option>
+                <option value="ADJ"  {% if is_edit and product.size == 'ADJ'  %}selected{% endif %}>ADJ - Adjustable</option>
+              </select>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- ===== COLUMN 2: SKU Preview + Marketplace + Actions ===== -->
-    <div class="lg:col-span-5 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-h-[9rem]">
 
-      <!-- Card Header -->
-      <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700/60 px-4 py-3">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Live Compiled SKU
-        </span>
-        <span id="charCount" class="font-mono text-[10px] bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-0.5 rounded text-amber-600 dark:text-amber-400 font-bold">0 chars</span>
-      </div>
-
-      <div class="p-4 space-y-4">
-
-        <!-- SKU Output Box -->
-        <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 p-4 rounded-xl text-center shadow-inner">
-          <div id="skuOutput" class="sku-mono text-xl font-black tracking-wider text-amber-600 dark:text-amber-400 select-all break-all leading-tight">---</div>
-          <div id="duplicateAlert" class="hidden mt-2 text-[11px] text-rose-500 bg-rose-500/10 border border-rose-500/20 py-1 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
-            SKU already exists in catalog!
-          </div>
-        </div>
-
-        <!-- SKU Segment Badges -->
-        <div class="grid grid-cols-6 gap-1 font-mono text-[10px]">
-          <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-1.5 rounded-lg text-center">
-            <span class="text-slate-400 block text-[8px] uppercase">CAT</span>
-            <span id="mapCat" class="text-blue-500 dark:text-blue-400 font-bold truncate block">---</span>
-          </div>
-          <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-1.5 rounded-lg text-center">
-            <span class="text-slate-400 block text-[8px] uppercase">STY</span>
-            <span id="mapSty" class="text-purple-500 dark:text-purple-400 font-bold truncate block">---</span>
-          </div>
-          <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-1.5 rounded-lg text-center">
-            <span class="text-slate-400 block text-[8px] uppercase">NAM</span>
-            <span id="mapNam" class="text-emerald-600 dark:text-emerald-400 font-bold truncate block">---</span>
-          </div>
-          <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-1.5 rounded-lg text-center">
-            <span class="text-slate-400 block text-[8px] uppercase">COL</span>
-            <span id="mapCol" class="text-amber-600 dark:text-amber-300 font-bold truncate block">---</span>
-          </div>
-          <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-1.5 rounded-lg text-center">
-            <span class="text-slate-400 block text-[8px] uppercase">SIZ</span>
-            <span id="mapSiz" class="text-rose-500 dark:text-rose-400 font-bold truncate block">---</span>
-          </div>
-          <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-1.5 rounded-lg text-center">
-            <span class="text-slate-400 block text-[8px] uppercase">NUM</span>
-            <span id="mapNum" class="text-indigo-500 dark:text-indigo-400 font-bold truncate block">---</span>
-          </div>
-        </div>
-
-        <!-- Copy Button -->
-        <button id="copySkuBtn" type="button"
-          class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 text-xs">
-          <i class="fa-regular fa-copy text-amber-500"></i>
-          <span id="copyBtnText">Copy Compiled SKU</span>
-        </button>
-
-        <!-- Marketplace Seller SKUs -->
-        <div class="border-t border-slate-100 dark:border-slate-700 pt-3 space-y-2">
-          <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-              <i class="fa-solid fa-shop text-indigo-500 text-xs"></i>
-              Marketplace Seller SKUs
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Set once per product. Batch edits won't change them.</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {% for row in platform_rows %}
-              <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 space-y-2">
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <i class="fa-solid fa-store text-slate-400 text-[10px]"></i>
-                  {{ row.platform.name }}
-                </label>
-                <select id="listing-sku-source-{{ row.platform.id }}" name="listing_sku_source_{{ row.platform.id }}" data-sku-source="{{ row.platform.id }}"
-                  class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-amber-500">
-                  <option value="database" {% if row.listing_sku_source == 'database' %}selected{% endif %}>From database</option>
-                  <option value="manual"   {% if row.listing_sku_source == 'manual'   %}selected{% endif %}>Enter manually</option>
-                </select>
-                <div data-sku-database="{{ row.platform.id }}" class="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1.5 text-[10px] font-mono font-bold text-slate-700 dark:text-slate-200">
-                  <span data-marketplace-sku-preview>{{ product.sku|default:"SKU will be generated" }}</span>
-                  <span class="font-sans font-normal text-slate-400"> (auto)</span>
-                </div>
-                <input data-sku-manual="{{ row.platform.id }}" type="text" maxlength="100"
-                  name="listing_sku_{{ row.platform.id }}" value="{{ row.listing_sku }}"
-                  placeholder="Enter marketplace SKU"
-                  class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-slate-800 dark:text-white outline-none focus:border-amber-500">
+            <!-- Sequence number: locked -->
+            <div>
+              <label class="pm-label" for="fieldNumber"><i class="fa-solid fa-lock text-[9px] mr-1"></i>Sequence number</label>
+              <div class="relative">
+                <input type="text" name="number" id="fieldNumber" maxlength="6" value="{{ next_serial }}" readonly aria-readonly="true"
+                  class="pm-input pm-locked font-mono font-black tracking-wider pr-9">
+                <i class="fa-solid fa-lock absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
               </div>
-            {% endfor %}
+              <p class="text-[10px] text-slate-400 mt-1">Assigned by the system. It cannot be changed.</p>
+            </div>
+
+            <!-- Photo -->
+            <div class="sm:col-span-2 flex flex-col min-h-0">
+              <label class="pm-label" for="fieldImage">Product photo</label>
+              <label for="fieldImage" class="pm-photo group flex-1 min-h-0">
+                <span class="pm-thumb">
+                  <img id="formImgPreview" alt="" class="w-full h-full object-cover {% if not is_edit or not product.image %}hidden{% endif %}"
+                    {% if is_edit and product.image %}src="{{ product.image.url }}"{% endif %}>
+                  <i id="formImgIcon" class="fa-regular fa-image text-3xl text-slate-400 {% if is_edit and product.image %}hidden{% endif %}"></i>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-arrow-up-from-bracket text-amber-500 mr-1"></i> <span id="fileLabel">Choose photo</span></span>
+                  <span class="block text-[10px] text-slate-400 mt-0.5">JPG or PNG. Shown in the product list and catalog.</span>
+                </span>
+              </label>
+              <input type="file" name="image" id="fieldImage" accept="image/*" class="sr-only">
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- Submit Button -->
-        <button type="submit"
-          class="w-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-black py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-amber-500/20 text-xs uppercase tracking-wider">
-          <i class="fa-solid {% if is_edit %}fa-pen-to-square{% else %}fa-floppy-disk{% endif %}"></i>
-          {% if is_edit %}Update Product Specs{% else %}Save & Register Product{% endif %}
-        </button>
+      <!-- ===== RIGHT: SKU + marketplace ===== -->
+      <section class="pm-panel lg:col-span-5 flex flex-col min-h-0">
+        <div class="pm-head">
+          <span class="pm-head-t"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live compiled SKU</span>
+          <span id="charCount" class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 font-bold">0 chars</span>
+        </div>
 
-      </div>
+        <div class="p-4 flex flex-col gap-3 flex-1 min-h-0">
+
+          <!-- SKU output + copy -->
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 p-3 text-center">
+            <div id="skuOutput" class="sku-mono text-lg font-black tracking-wider text-amber-700 dark:text-amber-400 select-all break-all leading-tight">---</div>
+            <div id="duplicateAlert" class="hidden mt-2 text-[11px] text-rose-500 bg-rose-500/10 border border-rose-500/20 py-1 px-2 rounded-lg font-semibold items-center justify-center gap-1.5">
+              <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> SKU already exists in catalog!
+            </div>
+          </div>
+
+          <div class="grid grid-cols-6 gap-1 font-mono text-[10px]">
+            <div class="pm-seg"><span>CAT</span><b id="mapCat">---</b></div>
+            <div class="pm-seg"><span>STY</span><b id="mapSty">---</b></div>
+            <div class="pm-seg"><span>NAM</span><b id="mapNam">---</b></div>
+            <div class="pm-seg"><span>COL</span><b id="mapCol">---</b></div>
+            <div class="pm-seg"><span>SIZ</span><b id="mapSiz">---</b></div>
+            <div class="pm-seg"><span>NUM</span><b id="mapNum">---</b></div>
+          </div>
+
+          <button id="copySkuBtn" type="button" class="pm-btn-ghost justify-center w-full">
+            <i class="fa-regular fa-copy text-amber-500"></i> <span id="copyBtnText">Copy compiled SKU</span>
+          </button>
+
+          <!-- Marketplace SKUs -->
+          <div class="border-t border-slate-100 dark:border-slate-700/60 pt-3 flex flex-col flex-1 min-h-0">
+            <div class="flex items-baseline justify-between mb-2 shrink-0">
+              <h2 class="pm-head-t"><i class="fa-solid fa-shop text-amber-500"></i> Marketplace seller SKUs</h2>
+              <span class="text-[10px] text-slate-400">Set once per product</span>
+            </div>
+            <div class="flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto pr-0.5">
+              {% for row in platform_rows %}
+                <div class="grid grid-cols-12 gap-2 items-center rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2">
+                  <label for="listing-sku-source-{{ row.platform.id }}" class="col-span-4 flex items-center gap-2 min-w-0 text-xs font-bold text-slate-700 dark:text-slate-200">
+                    <span class="pm-plat" data-plat="{{ row.platform.name }}" data-size="24"></span>
+                    <span class="truncate">{{ row.platform.name }}</span>
+                  </label>
+                  <select id="listing-sku-source-{{ row.platform.id }}" name="listing_sku_source_{{ row.platform.id }}" data-sku-source="{{ row.platform.id }}" class="pm-input col-span-3 !py-1.5 !px-2 !text-[11px]">
+                    <option value="database" {% if row.listing_sku_source == 'database' %}selected{% endif %}>Auto</option>
+                    <option value="manual"   {% if row.listing_sku_source == 'manual'   %}selected{% endif %}>Manual</option>
+                  </select>
+                  <div class="col-span-5 min-w-0">
+                    <div data-sku-database="{{ row.platform.id }}" class="truncate rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
+                      <span data-marketplace-sku-preview>{{ product.sku|default:"SKU will be generated" }}</span>
+                    </div>
+                    <input data-sku-manual="{{ row.platform.id }}" type="text" maxlength="100"
+                      name="listing_sku_{{ row.platform.id }}" value="{{ row.listing_sku }}" placeholder="Marketplace SKU"
+                      class="pm-input !py-1.5 !px-2 !text-[11px] font-mono font-bold">
+                  </div>
+                </div>
+              {% empty %}
+                <p class="text-xs text-slate-400 py-2">No marketplaces added yet.</p>
+              {% endfor %}
+            </div>
+          </div>
+
+          <button type="submit" class="shrink-0 w-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-black py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
+            <i class="fa-solid {% if is_edit %}fa-pen-to-square{% else %}fa-floppy-disk{% endif %}"></i>
+            {% if is_edit %}Update product specs{% else %}Save and register product{% endif %}
+          </button>
+        </div>
+      </section>
     </div>
-
   </form>
 </div>
+
+<style>
+  .pm-panel{background:#fff;border:1px solid rgb(226 232 240);border-radius:1rem;overflow:hidden}
+  .dark .pm-panel{background:rgb(30 41 59 / .7);border-color:rgb(51 65 85 / .7)}
+  .pm-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem 1rem;flex:none;background:rgb(248 250 252);border-bottom:1px solid rgb(241 245 249)}
+  .dark .pm-head{background:rgb(15 23 42 / .5);border-bottom-color:rgb(51 65 85 / .6)}
+  .pm-head-t{display:inline-flex;align-items:center;gap:.5rem;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgb(51 65 85)}
+  .dark .pm-head-t{color:rgb(203 213 225)}
+  .pm-tile{display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;background:rgb(245 158 11 / .12);color:rgb(180 83 9);flex:none}
+  .dark .pm-tile{color:rgb(251 191 36)}
+  .pm-label{display:block;margin-bottom:.3rem;font-size:.65rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgb(71 85 105)}
+  .dark .pm-label{color:rgb(148 163 184)}
+  .pm-input{width:100%;padding:.5rem .7rem;border-radius:.75rem;font-size:.8rem;font-weight:600;background:rgb(248 250 252);color:rgb(15 23 42);border:1px solid rgb(203 213 225)}
+  .dark .pm-input{background:rgb(15 23 42);color:#fff;border-color:rgb(51 65 85)}
+  .pm-input:focus{outline:none;border-color:rgb(245 158 11);box-shadow:0 0 0 3px rgb(245 158 11 / .18)}
+  .pm-locked{background:rgb(241 245 249);color:rgb(71 85 105);cursor:not-allowed}
+  .dark .pm-locked{background:rgb(30 41 59);color:rgb(148 163 184)}
+  .pm-locked:focus{border-color:rgb(203 213 225);box-shadow:none}
+  .dark .pm-locked:focus{border-color:rgb(51 65 85)}
+  .pm-btn-ghost{display:inline-flex;align-items:center;gap:.5rem;padding:.5rem .8rem;border-radius:.75rem;font-size:.75rem;font-weight:700;color:rgb(71 85 105);background:#fff;border:1px solid rgb(226 232 240);transition:border-color .15s}
+  .dark .pm-btn-ghost{background:rgb(30 41 59);color:rgb(203 213 225);border-color:rgb(51 65 85)}
+  .pm-btn-ghost:hover{border-color:rgb(245 158 11)}
+  .pm-seg{background:rgb(248 250 252);border:1px solid rgb(226 232 240);border-radius:.5rem;padding:.3rem .2rem;text-align:center;min-width:0}
+  .dark .pm-seg{background:rgb(15 23 42);border-color:rgb(51 65 85 / .6)}
+  .pm-seg span{display:block;font-size:8px;text-transform:uppercase;color:rgb(148 163 184)}
+  .pm-seg b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgb(15 23 42)}
+  .dark .pm-seg b{color:rgb(226 232 240)}
+  .pm-photo{display:flex;align-items:center;gap:.75rem;padding:.55rem;border-radius:.75rem;cursor:pointer;background:rgb(248 250 252);border:1px dashed rgb(203 213 225);transition:border-color .15s}
+  .dark .pm-photo{background:rgb(15 23 42);border-color:rgb(51 65 85)}
+  .pm-photo:hover,.sr-only:focus-visible + .pm-photo{border-color:rgb(245 158 11)}
+  .pm-thumb{display:flex;align-items:center;justify-content:center;flex:none;height:100%;max-height:13rem;min-height:3.25rem;aspect-ratio:1/1;border-radius:.65rem;overflow:hidden;background:rgb(226 232 240)}
+  .dark .pm-thumb{background:rgb(30 41 59)}
+  .pm-plat{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:.45rem;color:#fff;font-weight:900;line-height:1}
+  .hidden{display:none}
+  #duplicateAlert:not(.hidden){display:flex}
+</style>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
   const existingDbSkus = {{ existing_skus|safe }};
   const isEditMode     = {{ is_edit|yesno:"true,false" }};
+  const currentSku     = "{{ product.sku|default:''|escapejs }}";
 
   const fieldCategory   = document.getElementById('fieldCategory');
   const fieldStyle      = document.getElementById('fieldStyle');
@@ -315,11 +273,12 @@
   const fieldNumber     = document.getElementById('fieldNumber');
   const fieldImage      = document.getElementById('fieldImage');
   const formImgPreview  = document.getElementById('formImgPreview');
+  const formImgIcon     = document.getElementById('formImgIcon');
+  const fileLabel       = document.getElementById('fileLabel');
 
   const skuOutput       = document.getElementById('skuOutput');
   const charCount       = document.getElementById('charCount');
   const duplicateAlert  = document.getElementById('duplicateAlert');
-  const autoIncBtn      = document.getElementById('autoIncBtn');
 
   const mapCat = document.getElementById('mapCat');
   const mapSty = document.getElementById('mapSty');
@@ -357,7 +316,7 @@
     document.querySelectorAll('[data-marketplace-sku-preview]').forEach(p => p.innerText = fullSKU);
     charCount.innerText = `${fullSKU.length} chars`;
 
-    const isDuplicate = existingDbSkus.some(s => s === fullSKU);
+    const isDuplicate = existingDbSkus.some(s => s === fullSKU && s !== currentSku);
     duplicateAlert.classList.toggle('hidden', !isDuplicate);
 
     return fullSKU;
@@ -367,35 +326,25 @@
     const current = computeSKU();
     navigator.clipboard.writeText(current).then(() => {
       copyBtnText.innerText = 'Copied!';
-      setTimeout(() => { copyBtnText.innerText = 'Copy Compiled SKU'; }, 1500);
+      setTimeout(() => { copyBtnText.innerText = 'Copy compiled SKU'; }, 1500);
     });
   });
-
-  if (autoIncBtn) {
-    autoIncBtn.addEventListener('click', () => {
-      let maxNum = 0;
-      existingDbSkus.forEach(s => {
-        const parts = s.split('-');
-        if (parts.length >= 6) {
-          const n = parseInt(parts[parts.length - 1], 10);
-          if (!isNaN(n) && n > maxNum) maxNum = n;
-        }
-      });
-      fieldNumber.value = String(maxNum + 1).padStart(3, '0');
-      computeSKU();
-    });
-  }
 
   fieldImage.addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (file) {
+      fileLabel.innerText = file.name;
       const reader = new FileReader();
-      reader.onload = evt => { formImgPreview.src = evt.target.result; };
+      reader.onload = evt => {
+        formImgPreview.src = evt.target.result;
+        formImgPreview.classList.remove('hidden');
+        formImgIcon.classList.add('hidden');
+      };
       reader.readAsDataURL(file);
     }
   });
 
-  [fieldCategory, fieldColor, fieldSize, fieldNumber].forEach(el => {
+  [fieldCategory, fieldColor, fieldSize].forEach(el => {
     el.addEventListener('input', computeSKU);
     el.addEventListener('change', computeSKU);
   });
@@ -424,5 +373,36 @@
     select.addEventListener('change', updateSkuSource);
     updateSkuSource();
   });
+
+  // Marketplace badges (brand colour / logo). Add new marketplaces here.
+  (function () {
+    var BRANDS = [
+      [/amazon/i,   '#ff9900', '#111827', 'fa-brands fa-amazon'],
+      [/flipkart/i, '#2874f0', '#ffffff', null, 'F'],
+      [/meesho/i,   '#e11d74', '#ffffff', null, 'M'],
+      [/myntra/i,   '#ff3f6c', '#ffffff', null, 'My'],
+      [/ajio/i,     '#334155', '#ffffff', null, 'A'],
+      [/jiomart/i,  '#0078ad', '#ffffff', null, 'J'],
+      [/nykaa/i,    '#fc2779', '#ffffff', null, 'N'],
+      [/shopify|website|web|store|online/i, '#16a34a', '#ffffff', 'fa-solid fa-globe'],
+      [/whatsapp/i, '#25d366', '#ffffff', 'fa-brands fa-whatsapp'],
+      [/instagram/i,'#e1306c', '#ffffff', 'fa-brands fa-instagram'],
+      [/facebook/i, '#1877f2', '#ffffff', 'fa-brands fa-facebook-f'],
+      [/offline|shop|retail|counter|pos/i, '#64748b', '#ffffff', 'fa-solid fa-store']
+    ];
+    function brand(name) {
+      for (var i = 0; i < BRANDS.length; i++) if (BRANDS[i][0].test(name)) return BRANDS[i];
+      return [null, '#64748b', '#ffffff', null, (name || '?').trim().charAt(0).toUpperCase()];
+    }
+    document.querySelectorAll('.pm-plat').forEach(function (el) {
+      var name = el.getAttribute('data-plat') || '', size = +el.getAttribute('data-size') || 22, b = brand(name);
+      el.style.width = el.style.height = size + 'px';
+      el.style.background = b[1]; el.style.color = b[2];
+      el.style.fontSize = Math.round(size * 0.5) + 'px';
+      if (b[3]) { var i = document.createElement('i'); i.className = b[3]; el.appendChild(i); }
+      else el.textContent = b[4];
+      el.setAttribute('role', 'img'); el.setAttribute('aria-label', name);
+    });
+  })();
 </script>
 {% endblock %}
