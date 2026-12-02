@@ -443,10 +443,12 @@ class DashboardDateFilterTests(TestCase):
 				self.assertEqual(response.context['days'], days)
 				self.assertEqual(response.context['end_date'], today)
 
-		response = self.client.get(self.url, {'period': '6m'})
-		self.assertEqual(response.context['selected_period'], '6m')
-		self.assertContains(response, '3 months')
-		self.assertContains(response, 'Last year')
+		for period, label in (('3m', '3 months'), ('6m', '6 months'), ('1y', 'Last year')):
+			with self.subTest(period=period):
+				response = self.client.get(self.url, {'period': period})
+				self.assertEqual(response.context['selected_period'], period)
+				self.assertEqual(response.context['end_date'], today)
+				self.assertContains(response, label)
 
 	def test_custom_date_range_filters_to_the_selected_full_days(self):
 		today = timezone.localdate()
