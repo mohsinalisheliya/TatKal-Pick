@@ -397,6 +397,7 @@ class BoxManagerColorTests(TestCase):
 		used_swatch = next(swatch for swatch in swatches if swatch['hex'] == used_color)
 		self.assertTrue(used_swatch['is_taken'])
 		self.assertEqual(used_swatch['used_by'], 'Existing Box')
+		self.assertNotEqual(response.context['default_color'], used_color)
 
 	def test_creates_box_with_valid_custom_color(self):
 		response = self.client.post(self.url, {

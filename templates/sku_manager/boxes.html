@@ -54,12 +54,12 @@
           </label>
         </div>
         <div class="flex items-center gap-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl">
-          <input type="color" id="nativeColorPicker" value="#3B82F6" class="w-10 h-10 rounded-xl bg-transparent cursor-pointer border-0 p-0 flex-shrink-0">
+          <input type="color" id="nativeColorPicker" value="{{ default_color }}" class="w-10 h-10 rounded-xl bg-transparent cursor-pointer border-0 p-0 flex-shrink-0">
           <div class="flex-1">
-            <input type="text" name="color_tag" id="inputColorTag" value="#3B82F6" required maxlength="7"
+            <input type="text" name="color_tag" id="inputColorTag" value="{{ default_color }}" required maxlength="7"
               class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-slate-900 dark:text-amber-300 uppercase focus:outline-none focus:border-amber-500 transition">
           </div>
-          <span id="customColorStatus" class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold px-1 whitespace-nowrap">Available</span>
+          <span id="customColorStatus" class="text-[10px] font-mono font-bold px-1 whitespace-nowrap"></span>
         </div>
 
         <div>
@@ -158,16 +158,20 @@
   </div>
 </div>
 
+{{ used_colors_map|json_script:"usedColorsMap" }}
 <script>
   // ---- Color Picker Sync ----
   const nativePicker = document.getElementById('nativeColorPicker');
   const colorInput   = document.getElementById('inputColorTag');
+  const colorStatus  = document.getElementById('customColorStatus');
+  const usedColors   = JSON.parse(document.getElementById('usedColorsMap').textContent);
 
   function setColor(hex) {
     hex = hex.toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(hex)) return;
     nativePicker.value = hex;
     colorInput.value   = hex;
+    updateColorStatus(hex);
 
     // Highlight active swatch
     document.querySelectorAll('.color-swatch-btn').forEach(btn => {
@@ -181,6 +185,26 @@
     });
   }  
 
+  function updateColorStatus(hex) {
+    hex = hex.trim().toUpperCase();
+    const usedBy = usedColors[hex];
+    colorStatus.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'text-rose-600', 'dark:text-rose-400');
+
+    if (!/^#[0-9A-F]{6}$/.test(hex)) {
+      colorStatus.textContent = 'Invalid';
+      colorStatus.title = 'Enter a valid color such as #3B82F6.';
+      colorStatus.classList.add('text-rose-600', 'dark:text-rose-400');
+    } else if (usedBy) {
+      colorStatus.textContent = 'Taken';
+      colorStatus.title = `Already used by ${usedBy}.`;
+      colorStatus.classList.add('text-rose-600', 'dark:text-rose-400');
+    } else {
+      colorStatus.textContent = 'Available';
+      colorStatus.title = 'This color is available.';
+      colorStatus.classList.add('text-emerald-600', 'dark:text-emerald-400');
+    }
+  }
+
   // Called when a curated swatch button is clicked
   function selectPresetColor(hex) {
     setColor(hex);   
@@ -192,9 +216,12 @@
     let val = colorInput.value.trim().toUpperCase();
     if (!val.startsWith('#')) val = '#' + val;
     if (/^#[0-9A-F]{6}$/.test(val)) {
-      nativePicker.value = val;
+      setColor(val);
+    } else {
+      updateColorStatus(val);
     }
   });
+  updateColorStatus(colorInput.value);
 
   // ---- Select All / Print Selected ----
   function toggleSelectAll(source) {

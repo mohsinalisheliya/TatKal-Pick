@@ -890,10 +890,14 @@ def last_stock_api(request, pk):
 @login_required(login_url='login')
 def box_manager(request):
     used_colors_map = {box.color_tag.upper(): box.name for box in StorageBox.objects.all()}
+    default_color = next(
+        (color for color in COLOR_PALETTE if color not in used_colors_map),
+        '#3B82F6',
+    )
 
     if request.method == 'POST':
         name = request.POST.get('box_name', '').strip()
-        color_tag = request.POST.get('color_tag', '#3B82F6').strip().upper()
+        color_tag = request.POST.get('color_tag', default_color).strip().upper()
         description = request.POST.get('description', '').strip()
 
         if not name:
@@ -919,6 +923,7 @@ def box_manager(request):
         'boxes': existing_boxes,
         'color_swatches': color_swatches,
         'used_colors_map': used_colors_map,
+        'default_color': default_color,
         'active_page': 'boxes',
     })
 
