@@ -6,7 +6,7 @@ import calendar
 import colorsys
 import re
 import qrcode
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
@@ -1978,13 +1978,93 @@ def pdf_order_review(request, pk):
 @login_required(login_url='login')
 def export_center(request):
     """Renders the centralized export dashboard."""
+    export_options = (
+        ('all', 'All data'),
+        ('last_week', 'Last week (7 days)'),
+        ('last_month', 'Last month (30 days)'),
+        ('custom', 'Custom date range'),
+    )
+    try:
+        export_range, date_range = _get_export_date_range(request)
+    except ValueError as error:
+        messages.error(request, str(error))
+        export_range, date_range = 'all', None
+
+    orders = _filter_export_dates(MarketplaceOrder.objects.all(), 'created_at', date_range)
+    dispatches = _filter_export_dates(DispatchLog.objects.all(), 'dispatched_at', date_range)
+    batches = _filter_export_dates(StockBatch.objects.all(), 'created_at', date_range)
+    returns = _get_cancelled_orders(date_range).count()
+    returns += _filter_export_dates(ManualStockReturn.objects.all(), 'created_at', date_range).count()
+
+    export_query = f'?range={export_range}'
+    if date_range:
+        export_query += f'&start_date={date_range[0].isoformat()}&end_date={date_range[1].isoformat()}'
+
     return render(request, 'sku_manager/export_center.html', {
         'active_page': 'export_center',
         'inventory_count': JewelrySKU.objects.count(),
-        'order_count': MarketplaceOrder.objects.count(),
-        'dispatch_count': DispatchLog.objects.count(),
-        'batch_count': StockBatch.objects.count(),
+        'order_count': orders.count(),
+        'dispatch_count': dispatches.count(),
+        'batch_count': batches.count(),
+        'return_count': returns,
+        'export_options': [{'key': key, 'label': label} for key, label in export_options],
+        'export_range': export_range,
+        'export_start_date': date_range[0] if export_range == 'custom' and date_range else '',
+        'export_end_date': date_range[1] if export_range == 'custom' and date_range else '',
+        'today_date': timezone.localdate(),
+        'export_query': export_query,
     })
+
+
+def _get_export_date_range(request):
+    range_key = request.GET.get('range', 'all')
+    today = timezone.localdate()
+    if range_key == 'all':
+        return range_key, None
+    if range_key == 'last_week':
+        return range_key, (today - timedelta(days=6), today)
+    if range_key == 'last_month':
+        return range_key, (today - timedelta(days=29), today)
+    if range_key != 'custom':
+        raise ValueError('Choose a valid export date range.')
+
+    try:
+        start_date = datetime.strptime(request.GET.get('start_date', ''), '%Y-%m-%d').date()
+        end_date = datetime.strptime(request.GET.get('end_date', ''), '%Y-%m-%d').date()
+    except ValueError:
+        raise ValueError('Choose valid start and end dates for the custom export range.')
+    if start_date > end_date:
+        raise ValueError('The custom export start date must be on or before its end date.')
+    if end_date > today:
+        raise ValueError('The custom export range cannot end in the future.')
+    return range_key, (start_date, end_date)
+
+
+def _export_date_bounds(date_range):
+    current_tz = timezone.get_current_timezone()
+    start_date, end_date = date_range
+    start = timezone.make_aware(datetime.combine(start_date, time.min), current_tz)
+    end = timezone.make_aware(datetime.combine(end_date + timedelta(days=1), time.min), current_tz)
+    return start, end
+
+
+def _filter_export_dates(queryset, field_name, date_range):
+    if not date_range:
+        return queryset
+    start, end = _export_date_bounds(date_range)
+    return queryset.filter(**{f'{field_name}__gte': start, f'{field_name}__lt': end})
+
+
+def _get_cancelled_orders(date_range):
+    orders = MarketplaceOrder.objects.filter(status=MarketplaceOrder.STATUS_CANCELLED)
+    if date_range:
+        start, end = _export_date_bounds(date_range)
+        orders = orders.filter(
+            Q(cancelled_at__gte=start, cancelled_at__lt=end)
+            | Q(cancelled_at__isnull=True, created_at__gte=start, created_at__lt=end)
+        )
+    return orders.select_related('sku')
+
 
 @login_required(login_url='login')
 def export_inventory_csv(request):
@@ -2005,12 +2085,19 @@ def export_inventory_csv(request):
 @login_required(login_url='login')
 def export_dispatch_logs(request):
     """Exports Dispatch History to CSV."""
+    try:
+        _, date_range = _get_export_date_range(request)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect('export_center')
+
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="Dispatch_Logs.csv"'
     writer = csv.writer(response)
     writer.writerow(['Date & Time', 'Marketplace', 'SKU ID', 'Product Name', 'Quantity Sold', 'Sold Price', 'Stock Remaining'])
     
-    for log in DispatchLog.objects.select_related('sku').all().order_by('-dispatched_at'):
+    logs = _filter_export_dates(DispatchLog.objects.select_related('sku'), 'dispatched_at', date_range)
+    for log in logs.order_by('-dispatched_at'):
         dt = timezone.localtime(log.dispatched_at).strftime('%Y-%m-%d %H:%M:%S') if log.dispatched_at else ''
         writer.writerow([
             dt, log.platform_name, 
@@ -2023,12 +2110,23 @@ def export_dispatch_logs(request):
 @login_required(login_url='login')
 def export_batches_csv(request):
     """Exports all Stock Batches (Inward History) to CSV."""
+    try:
+        _, date_range = _get_export_date_range(request)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect('export_center')
+
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="Stock_Batches.csv"'
     writer = csv.writer(response)
     writer.writerow(['Date Created', 'Batch No', 'SKU ID', 'Product Name', 'Quantity', 'Status', 'Buying Price', 'Wholesale Price', 'MRP', 'Storage Unit', 'Compartment'])
     
-    for batch in StockBatch.objects.select_related('sku', 'storage_box').all().order_by('-created_at'):
+    batches = _filter_export_dates(
+        StockBatch.objects.select_related('sku', 'storage_box'),
+        'created_at',
+        date_range,
+    )
+    for batch in batches.order_by('-created_at'):
         dt = timezone.localtime(batch.created_at).strftime('%Y-%m-%d %H:%M:%S') if batch.created_at else ''
         writer.writerow([
             dt, batch.batch_no, 
@@ -2039,6 +2137,60 @@ def export_batches_csv(request):
             batch.storage_box.name if batch.storage_box else 'Unassigned', 
             batch.section_name
         ])
+    return response
+
+
+@login_required(login_url='login')
+def export_returns_csv(request):
+    """Exports customer RTO/cancellation and manual return records to CSV."""
+    try:
+        _, date_range = _get_export_date_range(request)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect('export_center')
+
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="Returns_and_Cancellations.csv"'
+    writer = csv.writer(response)
+    writer.writerow([
+        'Return Date', 'Return Type', 'Marketplace', 'Order ID',
+        'SKU', 'Product Name', 'Quantity', 'Stock Restored',
+    ])
+
+    return_rows = []
+    for order in _get_cancelled_orders(date_range):
+        returned_at = order.cancelled_at or order.created_at
+        return_rows.append((
+            returned_at,
+            'Customer RTO/Return',
+            order.platform_name,
+            order.order_id,
+            order.sku.sku if order.sku else order.seller_sku,
+            order.sku.name if order.sku else order.seller_sku,
+            order.quantity,
+            'Yes' if order.stock_restored else 'No',
+        ))
+
+    manual_returns = _filter_export_dates(
+        ManualStockReturn.objects.select_related('sku'),
+        'created_at',
+        date_range,
+    )
+    for stock_return in manual_returns:
+        return_rows.append((
+            stock_return.created_at,
+            'Manual Return/RTO',
+            'Manual',
+            stock_return.order_id,
+            stock_return.sku.sku,
+            stock_return.sku.name,
+            stock_return.quantity,
+            'Yes',
+        ))
+
+    for row in sorted(return_rows, key=lambda entry: entry[0], reverse=True):
+        returned_at = timezone.localtime(row[0]).strftime('%Y-%m-%d %H:%M:%S')
+        writer.writerow([returned_at, *row[1:]])
     return response
 
 
