@@ -6,7 +6,7 @@ revenue - quantity x the product's current buying price (before marketplace
 commission, shipping and packaging).
 """
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.db.models import Max
 from django.utils import timezone
@@ -16,7 +16,7 @@ from .models import (
     PackagingMaterial, StockBatch, StorageBox,
 )
 
-PERIODS = (7, 30, 90)
+PERIODS = (1, 3, 7, 30, 90, 180, 365)
 WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 
@@ -62,7 +62,7 @@ def _has_field(model, name):
     return any(f.name == name for f in model._meta.get_fields())
 
 
-def build_dashboard(days=30):
+def build_dashboard(days=30, start_date=None, end_date=None):
     if days not in PERIODS:
         days = 30
     settings_obj = AppSettings.get_settings()
@@ -70,12 +70,27 @@ def build_dashboard(days=30):
     threshold = settings_obj.low_stock_threshold
     now = timezone.now()
     today = timezone.localdate()
-    start = now - timedelta(days=days)
-    prev_start = start - timedelta(days=days)
+    if start_date is None or end_date is None:
+        end_date = today
+        start_date = today - timedelta(days=days - 1)
+    else:
+        days = (end_date - start_date).days + 1
 
-    logs = list(DispatchLog.objects.filter(dispatched_at__gte=prev_start)
+    current_tz = timezone.get_current_timezone()
+
+    def local_midnight(day):
+        return timezone.make_aware(datetime.combine(day, time.min), current_tz)
+
+    start = local_midnight(start_date)
+    end_exclusive = local_midnight(end_date + timedelta(days=1))
+    prev_start = local_midnight(start_date - timedelta(days=days))
+
+    logs = list(DispatchLog.objects.filter(
+                    dispatched_at__gte=prev_start,
+                    dispatched_at__lt=end_exclusive,
+                )
                 .select_related('sku').order_by('dispatched_at'))
-    cur = [l for l in logs if l.dispatched_at >= start]
+    cur = [l for l in logs if start <= l.dispatched_at < end_exclusive]
     prev = [l for l in logs if l.dispatched_at < start]
 
     def totals(rows):
@@ -93,7 +108,7 @@ def build_dashboard(days=30):
     aov_p = tp['revenue'] / tp['orders'] if tp['orders'] else 0
 
     # ---- daily series, channels, products, categories, heatmap ----
-    day_list = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
+    day_list = [start_date + timedelta(days=i) for i in range(days)]
     daily = {d: _blank() for d in day_list}
     by_platform = defaultdict(_blank)
     by_sku = defaultdict(lambda: dict(_blank(), name='', sku='', category=''))
@@ -118,11 +133,18 @@ def build_dashboard(days=30):
         heat[local.weekday()][local.hour] += 1
 
     # ---- returns (RTO) ----
-    cancelled = MarketplaceOrder.objects.filter(status=MarketplaceOrder.STATUS_CANCELLED, cancelled_at__gte=start)
+    cancelled = MarketplaceOrder.objects.filter(
+        status=MarketplaceOrder.STATUS_CANCELLED,
+        cancelled_at__gte=start,
+        cancelled_at__lt=end_exclusive,
+    )
     returns_by_platform = Counter(cancelled.values_list('platform_name', flat=True))
     returns_total = sum(returns_by_platform.values())
     shipped_orders = MarketplaceOrder.objects.filter(
-        status=MarketplaceOrder.STATUS_DISPATCHED, dispatched_at__gte=start).count()
+        status=MarketplaceOrder.STATUS_DISPATCHED,
+        dispatched_at__gte=start,
+        dispatched_at__lt=end_exclusive,
+    ).count()
     rto_base = shipped_orders + returns_total
     rto_rate = round(returns_total * 100.0 / rto_base, 1) if rto_base else 0.0
 
@@ -235,7 +257,8 @@ def build_dashboard(days=30):
     if states_enabled:
         counter = Counter()
         for st, q in MarketplaceOrder.objects.filter(status=MarketplaceOrder.STATUS_DISPATCHED,
-                                                     dispatched_at__gte=start).exclude(state='').values_list('state', 'quantity'):
+                                                     dispatched_at__gte=start,
+                                                     dispatched_at__lt=end_exclusive).exclude(state='').values_list('state', 'quantity'):
             counter[st] += q
         total_state_units = sum(counter.values()) or 1
         top_states = [{'name': n, 'units': u, 'pct': round(u * 100 / total_state_units, 1)} for n, u in counter.most_common(6)]

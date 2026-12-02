@@ -2,10 +2,11 @@
 import csv
 import io
 import base64
+import calendar
 import colorsys
 import re
 import qrcode
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
@@ -97,11 +98,63 @@ def get_next_serial():
 def dashboard_home(request):
     """Data-dense operations dashboard. All numbers come from dashboard_data.build_dashboard."""
     from .dashboard_data import build_dashboard
-    try:
-        days = int(request.GET.get('days', 30))
-    except (TypeError, ValueError):
-        days = 30
-    context = build_dashboard(days)
+    today = timezone.localdate()
+    period_options = (
+        ('today', 'Today'),
+        ('3d', '3 days'),
+        ('7d', '7 days'),
+        ('30d', '30 days'),
+        ('3m', '3 months'),
+        ('6m', '6 months'),
+        ('1y', 'Last year'),
+    )
+    period_labels = dict(period_options)
+    selected_period = request.GET.get('period', '30d')
+
+    if selected_period == 'custom':
+        try:
+            start_date = datetime.strptime(request.GET.get('start_date', ''), '%Y-%m-%d').date()
+            end_date = datetime.strptime(request.GET.get('end_date', ''), '%Y-%m-%d').date()
+        except ValueError:
+            messages.error(request, 'Choose a valid start and end date for the custom dashboard range.')
+            selected_period = '30d'
+        else:
+            if start_date > end_date:
+                messages.error(request, 'The custom range start date must be on or before its end date.')
+                selected_period = '30d'
+            elif end_date > today:
+                messages.error(request, 'The custom range cannot end in the future.')
+                selected_period = '30d'
+
+    if selected_period != 'custom':
+        if selected_period not in period_labels:
+            messages.error(request, 'Choose a valid dashboard date range.')
+            selected_period = '30d'
+
+        if selected_period == 'today':
+            start_date = today
+        elif selected_period in ('3d', '7d', '30d'):
+            period_days = {'3d': 3, '7d': 7, '30d': 30}[selected_period]
+            start_date = today - timedelta(days=period_days - 1)
+        else:
+            period_months = {'3m': 3, '6m': 6, '1y': 12}[selected_period]
+            month_index = today.month - 1 - period_months
+            start_year = today.year + month_index // 12
+            start_month = month_index % 12 + 1
+            start_day = min(today.day, calendar.monthrange(start_year, start_month)[1])
+            start_date = date(start_year, start_month, start_day)
+        end_date = today
+
+    days = (end_date - start_date).days + 1
+    context = build_dashboard(days, start_date=start_date, end_date=end_date)
+    context.update({
+        'period_options': [{'key': key, 'label': label} for key, label in period_options],
+        'selected_period': selected_period,
+        'period_label': period_labels.get(selected_period, f'{start_date:%d %b %Y} to {end_date:%d %b %Y}'),
+        'start_date': start_date,
+        'end_date': end_date,
+        'today_date': today,
+    })
     context['active_page'] = 'dashboard'
     return render(request, 'sku_manager/index.html', context)
 

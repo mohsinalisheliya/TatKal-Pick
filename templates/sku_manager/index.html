@@ -14,7 +14,7 @@
         <i class="fa-solid fa-gauge-high text-amber-500"></i> Operations Dashboard
       </h1>
       <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        Welcome back, {{ request.user.username }}. Showing the last <strong>{{ days }} days</strong> compared with the {{ days }} days before.
+        Welcome back, {{ request.user.username }}. Showing <strong>{{ period_label }}</strong> compared with the previous {{ days }} day{{ days|pluralize }}.
       </p>
       <div class="flex flex-wrap items-center gap-2 mt-3 text-[11px]">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 font-bold">
@@ -29,18 +29,30 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
-        {% for p in periods %}
-          <a href="?days={{ p }}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {% if p == days %}bg-amber-500 text-slate-950 shadow-sm{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">{{ p }}D</a>
+    <div class="flex flex-col items-start xl:items-end gap-2">
+      <div class="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+        {% for option in period_options %}
+          <a href="?period={{ option.key }}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition {% if option.key == selected_period %}bg-amber-500 text-slate-950 shadow-sm{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">{{ option.label }}</a>
         {% endfor %}
       </div>
-      <a href="{% url 'pdf_order_scan' %}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2">
-        <i class="fa-solid fa-file-pdf"></i> Scan Orders
-      </a>
-      <a href="{% url 'inventory_list' %}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2">
-        <i class="fa-solid fa-plus"></i> Inward Stock
-      </a>
+      <form method="get" class="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="period" value="custom">
+        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400">From
+          <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" required class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs text-slate-800 dark:text-white">
+        </label>
+        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400">To
+          <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" required class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs text-slate-800 dark:text-white">
+        </label>
+        <button type="submit" class="bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold px-3 py-2 rounded-lg text-xs transition">Apply dates</button>
+      </form>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'pdf_order_scan' %}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2">
+          <i class="fa-solid fa-file-pdf"></i> Scan Orders
+        </a>
+        <a href="{% url 'inventory_list' %}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Inward Stock
+        </a>
+      </div>
     </div>
   </header>
 
@@ -77,7 +89,7 @@
     <div class="xl:col-span-8 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-5 shadow-sm">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2"><i class="fa-solid fa-chart-column text-amber-500"></i> Daily revenue &amp; units</h2>
-        <span class="text-[10px] text-slate-400 font-mono">last {{ days }} days</span>
+        <span class="text-[10px] text-slate-400 font-mono">{{ period_label }}</span>
       </div>
       <div class="relative h-72"><canvas id="trendChart"></canvas></div>
     </div>
