@@ -3,36 +3,36 @@
 {% block title %}Packaging Materials - Tatkal Pick{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="max-w-7xl mx-auto flex flex-col gap-4 lg:h-[calc(100vh-7rem)]">
 
   <!-- Header -->
-  <header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-3">
-    <div>
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 text-xs font-semibold uppercase tracking-wider mb-1.5">
-        <i class="fa-solid fa-box-open"></i> Packaging Master
+  <header class="flex items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="pk-tile w-11 h-11 text-lg"><i class="fa-solid fa-box-open"></i></span>
+      <div class="min-w-0">
+        <h1 class="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">Packaging Materials</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Boxes, bags and cards with cost per piece, so profit is calculated correctly.</p>
       </div>
-      <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Packaging Materials</h1>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Track boxes, bags, cards and their per-piece cost for accurate profit calculation.</p>
     </div>
-    <a href="{% url 'workspace_tools' %}" class="inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold px-4 py-2.5 rounded-xl transition">
-      <i class="fa-solid fa-arrow-left"></i> Workspace
+    <a href="{% url 'workspace_tools' %}" class="inline-flex items-center gap-2 shrink-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-slate-600 dark:text-slate-300 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+      <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">Workspace</span>
     </a>
   </header>
 
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
 
-    <!-- LEFT: Add / Edit Form -->
-    <div class="lg:col-span-2">
-      <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm sticky top-4">
-        <h2 class="text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-4 flex items-center gap-2">
+    <!-- ===== LEFT: form ===== -->
+    <aside class="lg:col-span-4 xl:col-span-3 min-h-0">
+      <div class="pk-panel p-5 lg:h-full lg:overflow-y-auto">
+        <h2 class="text-xs font-black uppercase tracking-[0.12em] text-slate-700 dark:text-slate-300 mb-4 flex items-center gap-2">
           {% if edit_obj %}
-            <i class="fa-solid fa-pen text-amber-500"></i> Edit Material
+            <i class="fa-solid fa-pen text-amber-500"></i> Edit material
           {% else %}
-            <i class="fa-solid fa-plus text-violet-500"></i> Add New Material
+            <i class="fa-solid fa-plus text-amber-500"></i> Add material
           {% endif %}
         </h2>
 
-        <form method="POST" action="{% url 'packaging_manager' %}" class="space-y-4">
+        <form method="POST" action="{% url 'packaging_manager' %}" class="space-y-3.5">
           {% csrf_token %}
           {% if edit_obj %}
             <input type="hidden" name="action" value="edit">
@@ -42,58 +42,50 @@
           {% endif %}
 
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Material Name <span class="text-rose-500">*</span></label>
-            <input type="text" name="name" required
-              value="{{ edit_obj.name|default:'' }}"
-              placeholder="e.g. Small Luxury Jewelry Box"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-violet-500">
+            <label class="pk-label" for="pk-name">Name <span class="text-rose-500">*</span></label>
+            <input id="pk-name" type="text" name="name" required value="{{ edit_obj.name|default:'' }}" placeholder="e.g. Small Luxury Jewelry Box" class="pk-input">
           </div>
 
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Type</label>
-            <select name="material_type"
-              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-violet-500">
+            <label class="pk-label" for="pk-type">Type</label>
+            <select id="pk-type" name="material_type" class="pk-input">
               {% for val, label in type_choices %}
                 <option value="{{ val }}" {% if edit_obj and edit_obj.material_type == val %}selected{% endif %}>{{ label }}</option>
               {% endfor %}
             </select>
           </div>
 
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="pk-label" for="pk-cost">Cost / piece (₹) <span class="text-rose-500">*</span></label>
+              <input id="pk-cost" type="number" name="cost_per_piece" step="0.01" min="0" required value="{{ edit_obj.cost_per_piece|default:'0.00' }}" class="pk-input font-mono font-bold">
+            </div>
+            <div>
+              <label class="pk-label" for="pk-qty">Stock qty</label>
+              <input id="pk-qty" type="number" name="stock_quantity" min="0" value="{{ edit_obj.stock_quantity|default:'0' }}" class="pk-input font-mono font-bold">
+            </div>
+          </div>
+
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Used for marketplace</label>
-            <div class="flex flex-wrap gap-2">
+            <label class="pk-label">Used for marketplace</label>
+            <div class="grid grid-cols-2 gap-2">
               {% for p in all_platforms %}
                 <label class="cursor-pointer">
-                  <input type="checkbox" name="platform_ids" value="{{ p.pk }}" class="peer sr-only"
-                    {% if p.pk in edit_platform_ids %}checked{% endif %}>
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 peer-checked:bg-violet-600 peer-checked:border-violet-600 peer-checked:text-white transition">
-                    <i class="fa-solid fa-store text-[10px]"></i> {{ p.name }}
+                  <input type="checkbox" name="platform_ids" value="{{ p.pk }}" class="peer sr-only" {% if p.pk in edit_platform_ids %}checked{% endif %}>
+                  <span class="pk-chip peer-checked:border-amber-500 peer-checked:bg-amber-500/10 peer-checked:text-slate-900 dark:peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-amber-500">
+                    <span class="pk-plat" data-plat="{{ p.name }}" data-size="20"></span>
+                    <span class="truncate">{{ p.name }}</span>
+                    <i class="fa-solid fa-check pk-tick"></i>
                   </span>
                 </label>
               {% endfor %}
             </div>
-            <p class="text-[10px] text-slate-400 mt-1.5"><i class="fa-solid fa-circle-info text-[9px]"></i> Tick none = used for <strong>all</strong> marketplaces.</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-1">Cost / Piece (₹) <span class="text-rose-500">*</span></label>
-              <input type="number" name="cost_per_piece" step="0.01" min="0" required
-                value="{{ edit_obj.cost_per_piece|default:'0.00' }}"
-                class="w-full bg-rose-50 dark:bg-slate-900 border border-rose-200 dark:border-rose-500/30 rounded-xl px-3.5 py-2.5 text-sm font-black text-rose-700 dark:text-rose-400 focus:outline-none focus:border-rose-500">
-            </div>
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Stock Qty</label>
-              <input type="number" name="stock_quantity" min="0"
-                value="{{ edit_obj.stock_quantity|default:'0' }}"
-                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-violet-500">
-            </div>
+            <p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info"></i> Select none to use it for <strong>all</strong> marketplaces.</p>
           </div>
 
           <div class="flex gap-2 pt-1">
-            <button type="submit"
-              class="flex-1 {% if edit_obj %}bg-amber-500 hover:bg-amber-400 text-slate-950{% else %}bg-violet-600 hover:bg-violet-500 text-white{% endif %} font-black px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-sm">
-              {% if edit_obj %}<i class="fa-solid fa-check mr-1"></i>Save Changes{% else %}<i class="fa-solid fa-plus mr-1"></i>Add Material{% endif %}
+            <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider transition">
+              {% if edit_obj %}<i class="fa-solid fa-check mr-1"></i>Save changes{% else %}<i class="fa-solid fa-plus mr-1"></i>Add material{% endif %}
             </button>
             {% if edit_obj %}
               <a href="{% url 'packaging_manager' %}" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 font-bold px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider transition">Cancel</a>
@@ -101,97 +93,192 @@
           </div>
         </form>
       </div>
-    </div>
+    </aside>
 
-    <!-- RIGHT: Materials List -->
-    <div class="lg:col-span-3 space-y-3">
+    <!-- ===== RIGHT: data ===== -->
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-h-0">
 
       {% if not materials %}
-        <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-10 shadow-sm text-center">
-          <i class="fa-solid fa-box-open text-4xl text-slate-300 dark:text-slate-600 mb-3"></i>
-          <p class="text-sm font-semibold text-slate-500">No packaging materials added yet.</p>
-          <p class="text-xs text-slate-400 mt-1">Add your first box, bag, or card using the form.</p>
+        <div class="pk-panel p-12 text-center">
+          <span class="pk-tile w-14 h-14 text-2xl mx-auto mb-3"><i class="fa-solid fa-box-open"></i></span>
+          <p class="text-sm font-bold text-slate-600 dark:text-slate-300">No packaging materials yet</p>
+          <p class="text-xs text-slate-400 mt-1">Add your first box, bag or card using the form.</p>
         </div>
       {% else %}
-        <!-- Summary row -->
-        <div class="grid grid-cols-3 gap-3 mb-1">
-          <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 text-center shadow-sm">
-            <div class="text-lg font-black text-violet-600 dark:text-violet-400">{{ materials|length }}</div>
-            <div class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Total Types</div>
-          </div>
-          <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 text-center shadow-sm">
-            <div class="text-lg font-black text-rose-600 dark:text-rose-400">
-              {% with total=materials|length %}₹{% endwith %}
-              {# cheapest cost #}
-              {% for m in materials %}{% if forloop.first %}{{ m.cost_per_piece }}{% endif %}{% endfor %}
-            </div>
-            <div class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Lowest Cost/pc</div>
-          </div>
-          <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 text-center shadow-sm">
-            <div class="text-lg font-black text-emerald-600 dark:text-emerald-400">
-              {% for m in materials %}{% if forloop.last %}{{ m.cost_per_piece }}{% endif %}{% endfor %}
-            </div>
-            <div class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Highest Cost/pc</div>
-          </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 shrink-0">
+          <div class="pk-stat"><div class="pk-stat-k">Material types</div><div class="pk-stat-v" id="st-types">{{ materials|length }}</div></div>
+          <div class="pk-stat"><div class="pk-stat-k">Pieces in stock</div><div class="pk-stat-v" id="st-pcs">-</div></div>
+          <div class="pk-stat"><div class="pk-stat-k">Stock value</div><div class="pk-stat-v" id="st-val">-</div></div>
+          <div class="pk-stat"><div class="pk-stat-k">Cost range / pc</div><div class="pk-stat-v" id="st-rng">-</div></div>
         </div>
 
-        {% for m in materials %}
-          <div class="bg-white dark:bg-slate-800/80 border {% if edit_obj and edit_obj.pk == m.pk %}border-amber-500{% else %}border-slate-200 dark:border-slate-700/60{% endif %} rounded-2xl px-4 py-3 shadow-sm flex items-center gap-4">
+        <!-- Table -->
+        <div class="pk-panel flex flex-col flex-1 min-h-0 overflow-hidden">
 
-            <!-- Type icon -->
-            <div class="w-10 h-10 min-w-[40px] rounded-xl border flex items-center justify-center
-              {% if m.material_type == 'box' %}bg-amber-500/10 border-amber-500/20
-              {% elif m.material_type == 'bag' %}bg-blue-500/10 border-blue-500/20
-              {% elif m.material_type == 'card' %}bg-rose-500/10 border-rose-500/20
-              {% else %}bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600{% endif %}">
-              <i class="fa-solid
-                {% if m.material_type == 'box' %}fa-box text-amber-500
-                {% elif m.material_type == 'bag' %}fa-bag-shopping text-blue-500
-                {% elif m.material_type == 'card' %}fa-heart text-rose-500
-                {% else %}fa-scissors text-slate-500{% endif %}"></i>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-slate-100 dark:border-slate-700/60 shrink-0">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="pk-search" type="search" placeholder="Search material..." class="pk-input pl-8 !py-2">
             </div>
-
-            <!-- Info -->
-            <div class="flex-1 min-w-0">
-              <div class="font-bold text-sm text-slate-900 dark:text-white truncate">{{ m.name }}</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
-                <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 font-mono">{{ m.get_material_type_display }}</span>
-                {% with plats=m.platforms.all %}
-                  {% if plats %}
-                    {% for p in plats %}<span class="px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-300 font-semibold"><i class="fa-solid fa-store text-[8px]"></i> {{ p.name }}</span>{% endfor %}
-                  {% else %}
-                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold"><i class="fa-solid fa-globe text-[8px]"></i> All marketplaces</span>
-                  {% endif %}
-                {% endwith %}
-                {% if m.stock_quantity > 0 %}
-                  <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono">{{ m.stock_quantity }} pcs left</span>
-                {% endif %}
-              </div>
-            </div>
-
-            <!-- Cost badge -->
-            <div class="text-right shrink-0">
-              <div class="text-base font-black text-rose-600 dark:text-rose-400">₹{{ m.cost_per_piece }}</div>
-              <div class="text-[10px] text-slate-400 font-mono">per piece</div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <a href="?edit={{ m.pk }}" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-amber-500/10 hover:text-amber-600 text-slate-500 dark:text-slate-400 flex items-center justify-center transition" title="Edit">
-                <i class="fa-solid fa-pen text-xs"></i>
-              </a>
-              <form method="POST" action="{% url 'packaging_delete' m.pk %}" onsubmit="return confirm('Delete \'{{ m.name }}\'?')">
-                {% csrf_token %}
-                <button type="submit" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-rose-500/10 hover:text-rose-500 text-slate-500 dark:text-slate-400 flex items-center justify-center transition" title="Delete">
-                  <i class="fa-solid fa-trash text-xs"></i>
-                </button>
-              </form>
+            <div class="flex gap-1.5 flex-wrap" id="pk-tabs">
+              <button type="button" data-type="" class="pk-tab is-on">All</button>
+              {% for val, label in type_choices %}<button type="button" data-type="{{ val }}" class="pk-tab">{{ label }}</button>{% endfor %}
             </div>
           </div>
-        {% endfor %}
-      {% endif %}
 
-    </div>
+          <div class="hidden md:grid grid-cols-12 gap-3 px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-700/60 shrink-0">
+            <div class="col-span-4">Material</div>
+            <div class="col-span-3">Marketplaces</div>
+            <div class="col-span-2 text-right">Stock</div>
+            <div class="col-span-2 text-right">Cost / pc</div>
+            <div class="col-span-1"></div>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/60" id="pk-rows">
+            {% for m in materials %}
+              <div class="pk-row grid grid-cols-12 gap-x-3 gap-y-1 items-center px-4 py-2.5 {% if edit_obj and edit_obj.pk == m.pk %}bg-amber-500/10{% endif %}"
+                   data-name="{{ m.name|lower }}" data-type="{{ m.material_type }}" data-cost="{{ m.cost_per_piece }}" data-qty="{{ m.stock_quantity }}">
+
+                <div class="col-span-9 md:col-span-4 flex items-center gap-3 min-w-0">
+                  <span class="pk-tile w-9 h-9 text-sm shrink-0">
+                    <i class="fa-solid {% if m.material_type == 'box' %}fa-box{% elif m.material_type == 'bag' %}fa-bag-shopping{% elif m.material_type == 'card' %}fa-id-card{% else %}fa-boxes-packing{% endif %}"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm text-slate-900 dark:text-white truncate">{{ m.name }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ m.get_material_type_display }}</div>
+                  </div>
+                </div>
+
+                <div class="col-span-3 md:col-span-1 md:order-last flex items-center justify-end gap-1">
+                  <a href="?edit={{ m.pk }}" class="pk-act hover:!text-amber-500" title="Edit"><i class="fa-solid fa-pen text-xs"></i></a>
+                  <form method="POST" action="{% url 'packaging_delete' m.pk %}" onsubmit="return confirm('Delete \'{{ m.name|escapejs }}\'?')">
+                    {% csrf_token %}
+                    <button type="submit" class="pk-act hover:!text-rose-500" title="Delete"><i class="fa-solid fa-trash text-xs"></i></button>
+                  </form>
+                </div>
+
+                <div class="col-span-12 md:col-span-3 flex items-center gap-1.5 flex-wrap pk-plats">
+                  {% with plats=m.platforms.all %}
+                    {% if plats %}
+                      {% for p in plats %}<span class="pk-plat" data-plat="{{ p.name }}" data-size="26" data-tip="1"></span>{% endfor %}
+                    {% else %}
+                      <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-globe text-slate-400"></i> All marketplaces</span>
+                    {% endif %}
+                  {% endwith %}
+                </div>
+
+                <div class="col-span-6 md:col-span-2 md:text-right text-sm font-mono">
+                  <span class="md:hidden text-[10px] uppercase text-slate-400 mr-1">Stock</span>
+                  {% if m.stock_quantity > 0 %}<span class="font-bold text-slate-800 dark:text-slate-100">{{ m.stock_quantity }}</span>{% else %}<span class="text-[11px] font-bold text-rose-500">Out</span>{% endif %}
+                </div>
+
+                <div class="col-span-6 md:col-span-2 text-right">
+                  <span class="text-base font-black font-mono text-amber-700 dark:text-amber-400">₹{{ m.cost_per_piece }}</span>
+                </div>
+              </div>
+            {% endfor %}
+            <div id="pk-none" class="hidden p-8 text-center text-xs text-slate-400">No material matches your search.</div>
+          </div>
+        </div>
+      {% endif %}
+    </section>
   </div>
 </div>
+
+<style>
+  .pk-panel{background:#fff;border:1px solid rgb(226 232 240);border-radius:1rem}
+  .dark .pk-panel{background:rgb(30 41 59 / .7);border-color:rgb(51 65 85 / .7)}
+  .pk-tile{display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;background:rgb(245 158 11 / .12);color:rgb(180 83 9)}
+  .dark .pk-tile{color:rgb(251 191 36)}
+  .pk-label{display:block;margin-bottom:.3rem;font-size:.65rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgb(71 85 105)}
+  .dark .pk-label{color:rgb(148 163 184)}
+  .pk-input{width:100%;padding:.55rem .75rem;border-radius:.75rem;font-size:.85rem;font-weight:600;background:rgb(248 250 252);color:rgb(15 23 42);border:1px solid rgb(203 213 225)}
+  .dark .pk-input{background:rgb(15 23 42);color:#fff;border-color:rgb(51 65 85)}
+  .pk-input:focus{outline:none;border-color:rgb(245 158 11);box-shadow:0 0 0 3px rgb(245 158 11 / .18)}
+  .pk-chip{display:flex;align-items:center;gap:.5rem;padding:.4rem .55rem;border-radius:.75rem;font-size:.75rem;font-weight:700;color:rgb(71 85 105);background:rgb(248 250 252);border:1px solid rgb(203 213 225);transition:border-color .15s,background .15s}
+  .dark .pk-chip{background:rgb(15 23 42);border-color:rgb(51 65 85);color:rgb(203 213 225)}
+  .pk-chip .pk-tick{display:none;margin-left:auto;font-size:.6rem;color:rgb(217 119 6)}
+  .peer:checked + .pk-chip .pk-tick{display:inline}
+  .pk-stat{background:#fff;border:1px solid rgb(226 232 240);border-radius:1rem;padding:.7rem 1rem}
+  .dark .pk-stat{background:rgb(30 41 59 / .7);border-color:rgb(51 65 85 / .7)}
+  .pk-stat-k{font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgb(100 116 139)}
+  .pk-stat-v{margin-top:.1rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.2rem;font-weight:900;color:rgb(15 23 42)}
+  .dark .pk-stat-v{color:#fff}
+  .pk-tab{padding:.3rem .7rem;border-radius:999px;font-size:.7rem;font-weight:700;color:rgb(71 85 105);background:rgb(241 245 249);border:1px solid transparent}
+  .dark .pk-tab{background:rgb(15 23 42);color:rgb(148 163 184)}
+  .pk-tab.is-on{background:rgb(245 158 11);color:rgb(15 23 42)}
+  .pk-act{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:.6rem;color:rgb(148 163 184);transition:color .15s,background .15s}
+  .pk-act:hover{background:rgb(241 245 249)}
+  .dark .pk-act:hover{background:rgb(51 65 85)}
+  .pk-plat{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:.5rem;color:#fff;font-weight:900;line-height:1}
+  .pk-more{font-size:.65rem;font-weight:800;color:rgb(100 116 139)}
+</style>
+
+<script>
+(function () {
+  // Brand look for each marketplace. Add new marketplaces here.
+  var BRANDS = [
+    [/amazon/i,   '#ff9900', '#111827', 'fa-brands fa-amazon'],
+    [/flipkart/i, '#2874f0', '#ffffff', null, 'F'],
+    [/meesho/i,   '#e11d74', '#ffffff', null, 'M'],
+    [/myntra/i,   '#ff3f6c', '#ffffff', null, 'My'],
+    [/ajio/i,     '#334155', '#ffffff', null, 'A'],
+    [/jiomart/i,  '#0078ad', '#ffffff', null, 'J'],
+    [/nykaa/i,    '#fc2779', '#ffffff', null, 'N'],
+    [/shopify|website|web|store|online/i, '#16a34a', '#ffffff', 'fa-solid fa-globe'],
+    [/whatsapp/i, '#25d366', '#ffffff', 'fa-brands fa-whatsapp'],
+    [/instagram/i,'#e1306c', '#ffffff', 'fa-brands fa-instagram'],
+    [/facebook/i, '#1877f2', '#ffffff', 'fa-brands fa-facebook-f'],
+    [/offline|shop|retail|counter|pos/i, '#64748b', '#ffffff', 'fa-solid fa-store']
+  ];
+  function brand(name) {
+    for (var i = 0; i < BRANDS.length; i++) if (BRANDS[i][0].test(name)) return BRANDS[i];
+    return [null, '#64748b', '#ffffff', null, (name || '?').trim().charAt(0).toUpperCase()];
+  }
+  document.querySelectorAll('.pk-plat').forEach(function (el) {
+    var name = el.getAttribute('data-plat') || '', size = +el.getAttribute('data-size') || 22, b = brand(name);
+    el.style.width = el.style.height = size + 'px';
+    el.style.background = b[1]; el.style.color = b[2];
+    el.style.fontSize = Math.round(size * 0.5) + 'px';
+    if (b[3]) { var i = document.createElement('i'); i.className = b[3]; el.appendChild(i); }
+    else el.textContent = b[4];
+    if (el.getAttribute('data-tip')) el.title = name;
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', name);
+  });
+
+  // Summary numbers from the rows
+  var rows = [].slice.call(document.querySelectorAll('.pk-row'));
+  function fmt(n) { return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits: 0}); }
+  if (rows.length) {
+    var pcs = 0, val = 0, costs = [];
+    rows.forEach(function (r) {
+      var c = parseFloat(r.dataset.cost) || 0, q = parseInt(r.dataset.qty, 10) || 0;
+      pcs += q; val += c * q; costs.push(c);
+    });
+    var lo = Math.min.apply(null, costs), hi = Math.max.apply(null, costs);
+    document.getElementById('st-pcs').textContent = pcs.toLocaleString('en-IN');
+    document.getElementById('st-val').textContent = fmt(val);
+    document.getElementById('st-rng').textContent = lo === hi ? '₹' + lo : '₹' + lo + ' - ' + hi;
+  }
+
+  // Search + type filter
+  var q = document.getElementById('pk-search'), tabs = [].slice.call(document.querySelectorAll('#pk-tabs .pk-tab')), type = '';
+  function apply() {
+    var term = q ? q.value.trim().toLowerCase() : '', shown = 0;
+    rows.forEach(function (r) {
+      var ok = (!type || r.dataset.type === type) && (!term || r.dataset.name.indexOf(term) > -1);
+      r.style.display = ok ? '' : 'none'; if (ok) shown++;
+    });
+    var none = document.getElementById('pk-none'); if (none) none.classList.toggle('hidden', shown > 0);
+  }
+  if (q) q.addEventListener('input', apply);
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      type = t.dataset.type; tabs.forEach(function (x) { x.classList.toggle('is-on', x === t); }); apply();
+    });
+  });
+})();
+</script>
 {% endblock %}
