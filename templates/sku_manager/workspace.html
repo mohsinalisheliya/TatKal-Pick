@@ -27,15 +27,15 @@
         <div class="ws-foot"><span class="ws-count">{{ products_count }} <span>SKUs</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
       </a>
 
-      <a href="{% url 'price_list' %}" class="ws-card group">
+      <a href="{% url 'product_list' %}" class="ws-card group">
         <div class="flex items-start gap-4">
-          <span class="ws-icon"><i class="fa-solid fa-tags"></i></span>
+          <span class="ws-icon"><i class="fa-solid fa-list"></i></span>
           <div class="min-w-0">
-            <h3 class="ws-title">Price Lists</h3>
-            <p class="ws-desc">Edit Buying, Wholesale, Reselling and Retail prices of every product on one page.</p>
+            <h3 class="ws-title">Product Listing</h3>
+            <p class="ws-desc">Browse, search and manage your product listings.</p>
           </div>
         </div>
-        <div class="ws-foot"><span class="ws-count"><span>4 price lists</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
+        <div class="ws-foot"><span class="ws-count">{{ products_count }} <span>products</span></span><i class="fa-solid fa-arrow-right ws-arrow"></i></div>
       </a>
 
       <a href="{% url 'platform_manager' %}" class="ws-card group">
