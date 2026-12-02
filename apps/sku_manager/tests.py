@@ -487,6 +487,103 @@ class DashboardDateFilterTests(TestCase):
 		self.assertEqual(sum(response.context['chart']['units']), 3)
 
 
+class ExportDateRangeTests(TestCase):
+	def setUp(self):
+		user = get_user_model().objects.create_user(username='export-user', password='test-password')
+		self.client.force_login(user)
+		self.item = JewelrySKU.objects.create(name='Export Test Product')
+		self.platform = Platform.objects.create(name='Export Test Marketplace')
+
+	def test_order_dispatch_and_batch_exports_accept_last_week_filter(self):
+		current_order = MarketplaceOrder.objects.create(
+			platform=self.platform,
+			platform_name=self.platform.name,
+			order_id='CURRENT-ORDER',
+			seller_sku='CURRENT-SKU',
+			quantity=1,
+		)
+		old_order = MarketplaceOrder.objects.create(
+			platform=self.platform,
+			platform_name=self.platform.name,
+			order_id='OLD-ORDER',
+			seller_sku='OLD-SKU',
+			quantity=1,
+		)
+		old_timestamp = timezone.now() - timedelta(days=40)
+		MarketplaceOrder.objects.filter(pk=old_order.pk).update(created_at=old_timestamp)
+
+		current_log = DispatchLog.objects.create(
+			sku=self.item, platform_name='Current Dispatch', quantity=1, sold_price=20,
+		)
+		old_log = DispatchLog.objects.create(
+			sku=self.item, platform_name='Old Dispatch', quantity=1, sold_price=20,
+		)
+		DispatchLog.objects.filter(pk=old_log.pk).update(dispatched_at=old_timestamp)
+
+		StockBatch.objects.create(sku=self.item, batch_no='CURRENT-BATCH', quantity=1)
+		old_batch = StockBatch.objects.create(sku=self.item, batch_no='OLD-BATCH', quantity=1)
+		StockBatch.objects.filter(pk=old_batch.pk).update(created_at=old_timestamp)
+
+		order_response = self.client.get(reverse('pdf_order_export'), {'range': 'last_week'})
+		order_sheet = load_workbook(BytesIO(order_response.content), read_only=True)['Scanned Orders']
+		order_ids = [row[1] for row in order_sheet.iter_rows(min_row=2, values_only=True)]
+		self.assertEqual(order_ids, ['CURRENT-ORDER'])
+
+		dispatch_response = self.client.get(reverse('export_dispatch_logs'), {'range': 'last_week'})
+		dispatch_csv = dispatch_response.content.decode()
+		self.assertIn('Current Dispatch', dispatch_csv)
+		self.assertNotIn('Old Dispatch', dispatch_csv)
+
+		batch_response = self.client.get(reverse('export_batches_csv'), {'range': 'last_week'})
+		batch_csv = batch_response.content.decode()
+		self.assertIn('CURRENT-BATCH', batch_csv)
+		self.assertNotIn('OLD-BATCH', batch_csv)
+
+	def test_custom_returns_export_contains_customer_and_manual_returns(self):
+		now = timezone.now()
+		current_order = MarketplaceOrder.objects.create(
+			platform=self.platform,
+			platform_name=self.platform.name,
+			order_id='CURRENT-RETURN',
+			seller_sku='RETURN-SKU',
+			quantity=2,
+			status=MarketplaceOrder.STATUS_CANCELLED,
+			cancelled_at=now,
+			stock_restored=True,
+		)
+		old_order = MarketplaceOrder.objects.create(
+			platform=self.platform,
+			platform_name=self.platform.name,
+			order_id='OLD-RETURN',
+			seller_sku='OLD-RETURN-SKU',
+			quantity=1,
+			status=MarketplaceOrder.STATUS_CANCELLED,
+			cancelled_at=now - timedelta(days=40),
+		)
+		ManualStockReturn.objects.create(sku=self.item, order_id='MANUAL-RETURN', quantity=3)
+		old_manual_return = ManualStockReturn.objects.create(
+			sku=self.item, order_id='OLD-MANUAL-RETURN', quantity=1,
+		)
+		ManualStockReturn.objects.filter(pk=old_manual_return.pk).update(
+			created_at=now - timedelta(days=40),
+		)
+		today = timezone.localdate()
+		response = self.client.get(reverse('export_returns_csv'), {
+			'range': 'custom',
+			'start_date': (today - timedelta(days=2)).isoformat(),
+			'end_date': today.isoformat(),
+		})
+		exported = response.content.decode()
+
+		self.assertEqual(response.status_code, 200)
+		self.assertIn(current_order.order_id, exported)
+		self.assertIn('MANUAL-RETURN', exported)
+		self.assertIn('Customer RTO/Return', exported)
+		self.assertIn('Manual Return/RTO', exported)
+		self.assertNotIn(old_order.order_id, exported)
+		self.assertNotIn('OLD-MANUAL-RETURN', exported)
+
+
 class ProductDetailTests(TestCase):
 	def setUp(self):
 		user = get_user_model().objects.create_user(username='detail-user', password='test-password')
