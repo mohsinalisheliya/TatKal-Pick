@@ -3,125 +3,175 @@
 {% block title %}Data Export Center - Tatkal Pick{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto flex flex-col gap-4 lg:min-h-[calc(100vh-7rem)]">
 
   <!-- Header -->
-  <header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-4">
-    <div>
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold uppercase tracking-wider mb-1.5">
-        <i class="fa-solid fa-cloud-arrow-down"></i> Data & Reports
+  <header class="flex items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="ex-tile w-11 h-11 text-lg"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+      <div class="min-w-0">
+        <h1 class="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">Export Data Center</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Download CSV and Excel copies for accounting, audits and analysis.</p>
       </div>
-      <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Export Data Center</h1>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Download CSV and Excel backups for accounting, audits, and analysis.</p>
     </div>
+    <a href="{% url 'workspace_tools' %}" class="ex-ghost shrink-0"><i class="fa-solid fa-arrow-left text-xs"></i> <span class="hidden sm:inline">Workspace</span></a>
   </header>
 
-  <form method="get" class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 p-4">
-    <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Data period
-      <select name="range" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
-        {% for option in export_options %}
-          <option value="{{ option.key }}" {% if export_range == option.key %}selected{% endif %}>{{ option.label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">From
-      <input type="date" name="start_date" value="{{ export_start_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-white">
-    </label>
-    <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">To
-      <input type="date" name="end_date" value="{{ export_end_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-white">
-    </label>
-    <button type="submit" class="rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 px-4 py-2 text-xs font-bold text-white transition">Apply period</button>
-    <p class="basis-full text-[10px] text-slate-500 dark:text-slate-400">Last week and last month cover the most recent 7 or 30 days, including today. For custom dates, select both dates. Inventory exports the current snapshot.</p>
+  <!-- Period -->
+  <form method="get" class="ex-panel p-3.5 shrink-0">
+    <div class="flex flex-wrap items-end gap-3">
+      <div class="flex items-center gap-2 pr-1 self-center text-[11px] font-black uppercase tracking-[0.1em] text-slate-700 dark:text-slate-300">
+        <i class="fa-regular fa-calendar text-amber-500"></i> Data period
+      </div>
+      <label class="ex-field">
+        <span>Range</span>
+        <select name="range" class="ex-input">
+          {% for option in export_options %}
+            <option value="{{ option.key }}" {% if export_range == option.key %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="ex-field">
+        <span>From</span>
+        <input type="date" name="start_date" value="{{ export_start_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" class="ex-input">
+      </label>
+      <label class="ex-field">
+        <span>To</span>
+        <input type="date" name="end_date" value="{{ export_end_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" class="ex-input">
+      </label>
+      <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 text-xs font-black uppercase tracking-wider transition">Apply</button>
+    </div>
+    <p class="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+      <i class="fa-solid fa-circle-info text-slate-400"></i>
+      Last week and last month cover the most recent 7 or 30 days, including today. For custom dates, pick both dates. Inventory always exports the current snapshot.
+    </p>
   </form>
 
-  <!-- Export Cards Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-    
-    <!-- 1. Inventory Master -->
-    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-      <div class="flex items-start gap-4 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl shrink-0">
-          <i class="fa-solid fa-boxes-stacked"></i>
-        </div>
-        <div>
-          <h2 class="text-lg font-black text-slate-900 dark:text-white">Master Inventory</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Export your complete product catalog including live stock, locations, buying price, wholesale, and MRP.</p>
-          <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ inventory_count }} Products</div>
-        </div>
-      </div>
-      <a href="{% url 'export_inventory_csv' %}" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-        <i class="fa-solid fa-download"></i> Download CSV
-      </a>
+  <!-- Exports -->
+  <div class="ex-panel overflow-hidden">
+    <div class="hidden md:grid grid-cols-12 gap-3 px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700/60">
+      <div class="col-span-6">Export</div>
+      <div class="col-span-2">Covers</div>
+      <div class="col-span-2 text-right">Records</div>
+      <div class="col-span-2 text-right">Download</div>
     </div>
 
-    <!-- 2. Scanned Orders -->
-    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-      <div class="flex items-start gap-4 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-2xl shrink-0">
-          <i class="fa-solid fa-file-invoice"></i>
+    <div class="divide-y divide-slate-100 dark:divide-slate-700/60">
+
+      <!-- 1. Inventory -->
+      <div class="ex-row">
+        <div class="col-span-12 md:col-span-6 flex items-start gap-3.5 min-w-0">
+          <span class="ex-tile w-10 h-10 text-base shrink-0"><i class="fa-solid fa-boxes-stacked"></i></span>
+          <div class="min-w-0">
+            <h2 class="ex-title">Master Inventory</h2>
+            <p class="ex-desc">Full product catalog with live stock, locations, buying, wholesale, reselling and retail prices.</p>
+          </div>
         </div>
-        <div>
-          <h2 class="text-lg font-black text-slate-900 dark:text-white">Marketplace Orders</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Export complete history of scanned orders, recipient details, tracking, and current order status.</p>
-          <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ order_count }} Orders</div>
+        <div class="col-span-4 md:col-span-2"><span class="ex-scope">Current snapshot</span></div>
+        <div class="col-span-4 md:col-span-2 md:text-right ex-count">{{ inventory_count }} <span>products</span></div>
+        <div class="col-span-4 md:col-span-2 text-right">
+          <a href="{% url 'export_inventory_csv' %}" class="ex-dl"><i class="fa-solid fa-file-csv"></i> CSV</a>
         </div>
       </div>
-      <a href="{% url 'pdf_order_export' %}{{ export_query }}" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-        <i class="fa-solid fa-file-excel"></i> Download Excel
-      </a>
-    </div>
 
-    <!-- 3. Dispatch Logs -->
-    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-      <div class="flex items-start gap-4 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-2xl shrink-0">
-          <i class="fa-solid fa-truck-fast"></i>
+      <!-- 2. Orders -->
+      <div class="ex-row">
+        <div class="col-span-12 md:col-span-6 flex items-start gap-3.5 min-w-0">
+          <span class="ex-tile w-10 h-10 text-base shrink-0"><i class="fa-solid fa-file-invoice"></i></span>
+          <div class="min-w-0">
+            <h2 class="ex-title">Marketplace Orders</h2>
+            <p class="ex-desc">Scanned order history with recipient details, tracking and current order status.</p>
+          </div>
         </div>
-        <div>
-          <h2 class="text-lg font-black text-slate-900 dark:text-white">Sales & Dispatch Logs</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Export time-stamped logs of every QR scan/dispatch, including selling channel and sold rates.</p>
-          <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ dispatch_count }} Logs</div>
+        <div class="col-span-4 md:col-span-2"><span class="ex-scope ex-scope-on">Selected period</span></div>
+        <div class="col-span-4 md:col-span-2 md:text-right ex-count">{{ order_count }} <span>orders</span></div>
+        <div class="col-span-4 md:col-span-2 text-right">
+          <a href="{% url 'pdf_order_export' %}{{ export_query }}" class="ex-dl"><i class="fa-solid fa-file-excel"></i> Excel</a>
         </div>
       </div>
-      <a href="{% url 'export_dispatch_logs' %}{{ export_query }}" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-        <i class="fa-solid fa-download"></i> Download CSV
-      </a>
-    </div>
 
-    <!-- 4. Stock Batches -->
-    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-      <div class="flex items-start gap-4 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl shrink-0">
-          <i class="fa-solid fa-layer-group"></i>
+      <!-- 3. Dispatch -->
+      <div class="ex-row">
+        <div class="col-span-12 md:col-span-6 flex items-start gap-3.5 min-w-0">
+          <span class="ex-tile w-10 h-10 text-base shrink-0"><i class="fa-solid fa-truck-fast"></i></span>
+          <div class="min-w-0">
+            <h2 class="ex-title">Sales &amp; Dispatch Logs</h2>
+            <p class="ex-desc">Time-stamped log of every QR scan and dispatch, with selling channel and sold rate.</p>
+          </div>
         </div>
-        <div>
-          <h2 class="text-lg font-black text-slate-900 dark:text-white">Inward Stock Batches</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Detailed history of all stock inwarding, including batch status, units added, and precise costs.</p>
-          <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ batch_count }} Batches</div>
+        <div class="col-span-4 md:col-span-2"><span class="ex-scope ex-scope-on">Selected period</span></div>
+        <div class="col-span-4 md:col-span-2 md:text-right ex-count">{{ dispatch_count }} <span>logs</span></div>
+        <div class="col-span-4 md:col-span-2 text-right">
+          <a href="{% url 'export_dispatch_logs' %}{{ export_query }}" class="ex-dl"><i class="fa-solid fa-file-csv"></i> CSV</a>
         </div>
       </div>
-      <a href="{% url 'export_batches_csv' %}{{ export_query }}" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-        <i class="fa-solid fa-download"></i> Download CSV
-      </a>
-    </div>
 
-    <!-- 5. Returns & Cancellations -->
-    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-      <div class="flex items-start gap-4 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center text-2xl shrink-0">
-          <i class="fa-solid fa-arrow-rotate-left"></i>
+      <!-- 4. Batches -->
+      <div class="ex-row">
+        <div class="col-span-12 md:col-span-6 flex items-start gap-3.5 min-w-0">
+          <span class="ex-tile w-10 h-10 text-base shrink-0"><i class="fa-solid fa-layer-group"></i></span>
+          <div class="min-w-0">
+            <h2 class="ex-title">Inward Stock Batches</h2>
+            <p class="ex-desc">History of all stock inwarding with batch status, units added and exact costs.</p>
+          </div>
         </div>
-        <div>
-          <h2 class="text-lg font-black text-slate-900 dark:text-white">Returns &amp; Cancellations</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Export customer RTO/cancelled orders and manually recorded returns, including quantities and stock-restored status.</p>
-          <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ return_count }} Returns</div>
+        <div class="col-span-4 md:col-span-2"><span class="ex-scope ex-scope-on">Selected period</span></div>
+        <div class="col-span-4 md:col-span-2 md:text-right ex-count">{{ batch_count }} <span>batches</span></div>
+        <div class="col-span-4 md:col-span-2 text-right">
+          <a href="{% url 'export_batches_csv' %}{{ export_query }}" class="ex-dl"><i class="fa-solid fa-file-csv"></i> CSV</a>
         </div>
       </div>
-      <a href="{% url 'export_returns_csv' %}{{ export_query }}" class="w-full bg-rose-500 hover:bg-rose-400 text-white font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-        <i class="fa-solid fa-download"></i> Download CSV
-      </a>
-    </div>
 
+      <!-- 5. Returns -->
+      <div class="ex-row">
+        <div class="col-span-12 md:col-span-6 flex items-start gap-3.5 min-w-0">
+          <span class="ex-tile w-10 h-10 text-base shrink-0"><i class="fa-solid fa-arrow-rotate-left"></i></span>
+          <div class="min-w-0">
+            <h2 class="ex-title">Returns &amp; Cancellations</h2>
+            <p class="ex-desc">RTO and cancelled orders plus manual returns, with quantities and stock-restored status.</p>
+          </div>
+        </div>
+        <div class="col-span-4 md:col-span-2"><span class="ex-scope ex-scope-on">Selected period</span></div>
+        <div class="col-span-4 md:col-span-2 md:text-right ex-count">{{ return_count }} <span>returns</span></div>
+        <div class="col-span-4 md:col-span-2 text-right">
+          <a href="{% url 'export_returns_csv' %}{{ export_query }}" class="ex-dl"><i class="fa-solid fa-file-csv"></i> CSV</a>
+        </div>
+      </div>
+
+    </div>
   </div>
 </div>
-{% endblock %}    
+
+<style>
+  .ex-panel{background:#fff;border:1px solid rgb(226 232 240);border-radius:1rem}
+  .dark .ex-panel{background:rgb(30 41 59 / .7);border-color:rgb(51 65 85 / .7)}
+  .ex-tile{display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;background:rgb(245 158 11 / .12);color:rgb(180 83 9);flex:none}
+  .dark .ex-tile{color:rgb(251 191 36)}
+  .ex-ghost{display:inline-flex;align-items:center;gap:.5rem;padding:.5rem .8rem;border-radius:.75rem;font-size:.75rem;font-weight:700;color:rgb(71 85 105);background:#fff;border:1px solid rgb(226 232 240);transition:border-color .15s}
+  .dark .ex-ghost{background:rgb(30 41 59);color:rgb(203 213 225);border-color:rgb(51 65 85)}
+  .ex-ghost:hover{border-color:rgb(245 158 11)}
+  .ex-field{display:block}
+  .ex-field span{display:block;margin-bottom:.25rem;font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgb(100 116 139)}
+  .ex-input{padding:.5rem .7rem;border-radius:.75rem;font-size:.78rem;font-weight:600;background:rgb(248 250 252);color:rgb(15 23 42);border:1px solid rgb(203 213 225)}
+  .dark .ex-input{background:rgb(15 23 42);color:#fff;border-color:rgb(51 65 85);color-scheme:dark}
+  .ex-input:focus{outline:none;border-color:rgb(245 158 11);box-shadow:0 0 0 3px rgb(245 158 11 / .18)}
+  .ex-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.6rem .75rem;align-items:center;padding:.95rem 1.25rem;transition:background .15s}
+  .ex-row:hover{background:rgb(248 250 252)}
+  .dark .ex-row:hover{background:rgb(15 23 42 / .35)}
+  .ex-title{font-size:.9rem;font-weight:800;line-height:1.3;color:rgb(15 23 42)}
+  .dark .ex-title{color:#fff}
+  .ex-desc{margin-top:.15rem;font-size:.72rem;line-height:1.5;color:rgb(100 116 139)}
+  .dark .ex-desc{color:rgb(148 163 184)}
+  .ex-scope{display:inline-block;padding:.2rem .55rem;border-radius:999px;font-size:.65rem;font-weight:700;background:rgb(241 245 249);color:rgb(100 116 139)}
+  .dark .ex-scope{background:rgb(15 23 42);color:rgb(148 163 184)}
+  .ex-scope-on{background:rgb(245 158 11 / .14);color:rgb(146 64 14)}
+  .dark .ex-scope-on{color:rgb(251 191 36)}
+  .ex-count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1rem;font-weight:900;color:rgb(15 23 42)}
+  .dark .ex-count{color:#fff}
+  .ex-count span{font-size:.65rem;font-weight:600;color:rgb(100 116 139)}
+  .ex-dl{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-width:6rem;padding:.5rem .9rem;border-radius:.75rem;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:rgb(15 23 42);border:1px solid rgb(245 158 11);background:rgb(245 158 11 / .1);transition:background .15s,color .15s}
+  .dark .ex-dl{color:rgb(251 191 36)}
+  .ex-dl:hover{background:rgb(245 158 11);color:rgb(15 23 42)}
+  .ex-dl:focus-visible{outline:2px solid rgb(245 158 11);outline-offset:2px}
+</style>
+{% endblock %}
