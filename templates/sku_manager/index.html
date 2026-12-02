@@ -5,10 +5,10 @@
 {% block content %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-<div class="max-w-[1500px] mx-auto flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+<div class="max-w-[1500px] mx-auto space-y-4">
 
   <!-- ============ HEADER ============ -->
-  <header class="shrink-0 flex flex-col gap-2.5">
+  <header class="flex flex-col gap-2.5 pb-1">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <span class="dh-tile w-10 h-10 text-base"><i class="fa-solid fa-gauge-high"></i></span>
@@ -83,61 +83,21 @@
     {% endfor %}
   </section>
 
-  <!-- ============ TABS ============ -->
-  <nav class="shrink-0 flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto" role="tablist" id="dh-tabs">
-    <button type="button" role="tab" data-pane="sales"    class="dh-tab is-on"><i class="fa-solid fa-chart-column"></i> Sales</button>
-    <button type="button" role="tab" data-pane="products" class="dh-tab"><i class="fa-solid fa-trophy"></i> Products</button>
-    <button type="button" role="tab" data-pane="stock"    class="dh-tab"><i class="fa-solid fa-boxes-stacked"></i> Stock
-      {% if stock_health.out or stock_health.low %}<span class="dh-badge">{{ stock_health.out|add:stock_health.low }}</span>{% endif %}</button>
-    <button type="button" role="tab" data-pane="orders"   class="dh-tab"><i class="fa-solid fa-truck-fast"></i> Orders
-      {% if pending_total %}<span class="dh-badge">{{ pending_total }}</span>{% endif %}</button>
-  </nav>
 
-  <div class="flex-1 min-h-0">
-
-    <!-- ===================== SALES ===================== -->
-    <div data-pane="sales" class="dh-pane">
-      <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
-
-        <div class="dh-panel p-4 flex flex-col min-h-[16rem] lg:min-h-0 lg:flex-[4]">
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+<div class="xl:col-span-8">
+        <div class="h-full dh-panel h-full p-4 flex flex-col ">
           <div class="flex items-center justify-between mb-2 shrink-0">
             <h2 class="dh-h"><i class="fa-solid fa-chart-column text-amber-500"></i> Daily revenue &amp; units</h2>
             <span class="text-[10px] text-slate-400 font-mono">{{ period_label }}</span>
           </div>
-          <div class="relative flex-1 min-h-0"><canvas id="trendChart"></canvas></div>
+          <div class="relative h-72"><canvas id="trendChart"></canvas></div>
         </div>
-
-        <div class="dh-panel p-4 flex flex-col min-h-0 lg:flex-[5]">
-          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-store text-amber-500"></i> Marketplace performance</h2>
-          <div class="dh-scroll">
-            <table class="dh-table">
-              <thead><tr>
-                <th>Marketplace</th><th class="r">Orders</th><th class="r">Units</th><th class="r">Revenue</th><th class="r">Est. profit</th><th class="r">Avg order</th><th class="r">Returns</th><th class="w-28">Share</th></tr></thead>
-              <tbody>
-                {% for c in channels %}
-                <tr>
-                  <td class="font-bold text-slate-800 dark:text-slate-100"><span class="dh-plat" data-plat="{{ c.name }}"></span>{{ c.name }}</td>
-                  <td class="r mono">{{ c.orders }}</td>
-                  <td class="r mono">{{ c.units }}</td>
-                  <td class="r mono font-bold text-slate-900 dark:text-white">{{ c.revenue }}</td>
-                  <td class="r mono text-emerald-600 dark:text-emerald-400">{{ c.profit }}</td>
-                  <td class="r mono">{{ c.aov }}</td>
-                  <td class="r mono {% if c.return_pct >= 10 %}text-rose-500 font-black{% endif %}">{{ c.returns }} <span class="text-slate-400">({{ c.return_pct|stringformat:".1f" }}%)</span></td>
-                  <td><div class="flex items-center gap-2"><div class="dh-bar flex-1"><i style="width: {{ c.share|stringformat:'.1f' }}%"></i></div><span class="w-8 text-right font-mono text-[10px] text-slate-500">{{ c.share|stringformat:".0f" }}%</span></div></td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="8" class="py-6 text-center text-slate-400">No dispatches in this period.</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
-        <div class="dh-panel p-4 flex flex-col min-h-0 lg:flex-[5]">
+</div>
+<div class="xl:col-span-4">
+        <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0 ">
           <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-bell text-amber-500"></i> Needs attention</h2>
-          <div class="dh-scroll space-y-2">
+          <div class="dh-scroll space-y-2 !max-h-80">
             {% if pending_total %}
             <a href="{% url 'pdf_order_history' %}" class="dh-alert dh-a-amber">
               <i class="fa-solid fa-file-invoice"></i>
@@ -184,17 +144,48 @@
             {% endif %}
           </div>
         </div>
+</div>
+  </section>
 
-        <div class="dh-panel p-4 flex flex-col min-h-[14rem] lg:min-h-0 lg:flex-[4]">
-          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-chart-pie text-amber-500"></i> Revenue by marketplace</h2>
-          <div class="relative flex-1 min-h-0"><canvas id="channelChart"></canvas></div>
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+<div class="xl:col-span-8">
+        <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0 ">
+          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-store text-amber-500"></i> Marketplace performance</h2>
+          <div class="dh-scroll">
+            <table class="dh-table">
+              <thead><tr>
+                <th>Marketplace</th><th class="r">Orders</th><th class="r">Units</th><th class="r">Revenue</th><th class="r">Est. profit</th><th class="r">Avg order</th><th class="r">Returns</th><th class="w-28">Share</th></tr></thead>
+              <tbody>
+                {% for c in channels %}
+                <tr>
+                  <td class="font-bold text-slate-800 dark:text-slate-100"><span class="dh-plat" data-plat="{{ c.name }}"></span>{{ c.name }}</td>
+                  <td class="r mono">{{ c.orders }}</td>
+                  <td class="r mono">{{ c.units }}</td>
+                  <td class="r mono font-bold text-slate-900 dark:text-white">{{ c.revenue }}</td>
+                  <td class="r mono text-emerald-600 dark:text-emerald-400">{{ c.profit }}</td>
+                  <td class="r mono">{{ c.aov }}</td>
+                  <td class="r mono {% if c.return_pct >= 10 %}text-rose-500 font-black{% endif %}">{{ c.returns }} <span class="text-slate-400">({{ c.return_pct|stringformat:".1f" }}%)</span></td>
+                  <td><div class="flex items-center gap-2"><div class="dh-bar flex-1"><i style="width: {{ c.share|stringformat:'.1f' }}%"></i></div><span class="w-8 text-right font-mono text-[10px] text-slate-500">{{ c.share|stringformat:".0f" }}%</span></div></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="py-6 text-center text-slate-400">No dispatches in this period.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </div>
+</div>
+<div class="xl:col-span-4">
+        <div class="h-full dh-panel h-full p-4 flex flex-col ">
+          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-chart-pie text-amber-500"></i> Revenue by marketplace</h2>
+          <div class="relative h-60"><canvas id="channelChart"></canvas></div>
+        </div>
+</div>
+  </section>
 
-    <!-- ===================== PRODUCTS ===================== -->
-    <div data-pane="products" class="dh-pane" hidden>
-      <div class="lg:col-span-8 dh-panel p-4 flex flex-col min-h-0">
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+<div class="xl:col-span-8">
+      <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0">
         <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-trophy text-amber-500"></i> Top products by revenue</h2>
         <div class="dh-scroll">
           <table class="dh-table">
@@ -219,35 +210,9 @@
           </table>
         </div>
       </div>
-
-      <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
-        <div class="dh-panel p-4 flex flex-col min-h-0 lg:flex-1">
-          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-layer-group text-amber-500"></i> By category</h2>
-          <div class="dh-scroll">
-            {% for c in categories %}
-            <div class="py-1.5"><div class="flex justify-between text-[11px] gap-2"><span class="font-semibold text-slate-700 dark:text-slate-200 truncate">{{ c.name }}</span><span class="font-mono text-slate-500 shrink-0">{{ c.revenue }}</span></div>
-              <div class="dh-bar mt-1"><i style="width: {{ c.share|stringformat:'.1f' }}%"></i></div></div>
-            {% empty %}<p class="text-xs text-slate-400">No sales yet.</p>{% endfor %}
-          </div>
-        </div>
-        <div class="dh-panel p-4 flex flex-col min-h-0 lg:flex-1">
-          <div class="flex items-center justify-between mb-2 shrink-0">
-            <h2 class="dh-h"><i class="fa-solid fa-map-location-dot text-amber-500"></i> Top states</h2>
-            {% if states_enabled %}<a href="{% url 'analytics_products' %}" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:underline">Map</a>{% endif %}
-          </div>
-          <div class="dh-scroll">
-            {% for s in top_states %}
-            <div class="py-1.5"><div class="flex justify-between text-[11px] gap-2"><span class="font-semibold text-slate-700 dark:text-slate-200 truncate">{{ s.name }}</span><span class="font-mono text-slate-500 shrink-0">{{ s.units }} &middot; {{ s.pct|stringformat:".0f" }}%</span></div>
-              <div class="dh-bar mt-1"><i style="width: {{ s.pct|stringformat:'.1f' }}%"></i></div></div>
-            {% empty %}<p class="text-xs text-slate-400">{% if states_enabled %}No state data yet. Run backfill_order_states.{% else %}Install the India-map analytics to see states here.{% endif %}</p>{% endfor %}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===================== STOCK ===================== -->
-    <div data-pane="stock" class="dh-pane" hidden>
-      <div class="lg:col-span-4 dh-panel p-4 flex flex-col min-h-0">
+</div>
+<div class="xl:col-span-4">
+      <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0">
         <h2 class="dh-h mb-3 shrink-0"><i class="fa-solid fa-heart-pulse text-amber-500"></i> Stock health</h2>
         <div class="flex items-center gap-4 shrink-0">
           <div class="relative h-28 w-28 shrink-0"><canvas id="stockChart"></canvas></div>
@@ -272,65 +237,12 @@
           </div>
         </div>
       </div>
+</div>
+  </section>
 
-      <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
-        <div class="dh-panel p-4 flex flex-col min-h-0 lg:flex-1">
-          <div class="flex items-center justify-between mb-2 shrink-0">
-            <h2 class="dh-h"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Low &amp; out of stock</h2>
-            <a href="{% url 'inventory_list' %}" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:underline">Inventory</a>
-          </div>
-          <div class="dh-scroll space-y-1.5">
-            {% for item in low_stock_items %}
-            <div class="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-2 rounded-xl">
-              <div class="min-w-0"><a href="{% url 'product_detail' item.pk %}" class="font-bold text-xs text-slate-900 dark:text-white hover:underline truncate block">{{ item.name }}</a><div class="text-[10px] text-slate-500 font-mono truncate">{{ item.sku }}</div></div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="px-2 py-0.5 rounded {% if item.stock == 0 %}bg-rose-500 text-white{% else %}bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400{% endif %} font-bold text-[11px]">{% if item.stock == 0 %}Out{% else %}{{ item.stock }} left{% endif %}</span>
-                <a href="{% url 'stock_action' item.pk %}" class="w-7 h-7 flex items-center justify-center rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 transition" title="Add stock"><i class="fa-solid fa-plus text-xs"></i></a>
-              </div>
-            </div>
-            {% empty %}<div class="text-center py-6 text-slate-400 text-xs font-bold"><i class="fa-solid fa-circle-check text-emerald-500 text-2xl mb-2 block"></i>All products have enough stock.</div>{% endfor %}
-          </div>
-        </div>
-
-        <div class="dh-panel p-4 flex flex-col min-h-0 lg:flex-1">
-          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-hourglass-half text-amber-500"></i> Will run out soon</h2>
-          <div class="dh-scroll">
-            <table class="dh-table">
-              <thead><tr><th>Product</th><th class="r">Stock</th><th class="r">Sells/day</th><th class="r">Lasts</th></tr></thead>
-              <tbody>
-                {% for r in cover %}
-                <tr><td class="font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[130px]">{{ r.name }}</td><td class="r mono">{{ r.stock }}</td><td class="r mono">{{ r.per_day }}</td>
-                  <td class="r mono {% if r.days <= 7 %}text-rose-500 font-black{% elif r.days <= 21 %}text-amber-600 dark:text-amber-400 font-bold{% endif %}">{{ r.days|stringformat:".0f" }} d</td></tr>
-                {% empty %}<tr><td colspan="4" class="py-6 text-center text-slate-400">No sales to estimate from yet.</td></tr>{% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="lg:col-span-4 dh-panel p-4 flex flex-col min-h-0">
-        <div class="flex items-center justify-between mb-2 shrink-0">
-          <h2 class="dh-h"><i class="fa-solid fa-snowflake text-amber-500"></i> Not selling (30 d)</h2>
-          {% if dead_stock %}<span class="text-[10px] font-mono text-slate-400">{{ dead_value }} tied up</span>{% endif %}
-        </div>
-        <div class="dh-scroll">
-          <table class="dh-table">
-            <thead><tr><th>Product</th><th class="r">Units</th><th class="r">Last sale</th></tr></thead>
-            <tbody>
-              {% for r in dead_stock %}
-              <tr><td><a href="{% url 'product_detail' r.pk %}" class="font-semibold text-slate-700 dark:text-slate-200 hover:underline truncate block max-w-[170px]">{{ r.name }}</a></td><td class="r mono">{{ r.stock }}</td><td class="r mono text-slate-400 text-[10px]">{{ r.last }}</td></tr>
-              {% empty %}<tr><td colspan="3" class="py-6 text-center text-slate-400">Everything in stock has sold recently.</td></tr>{% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===================== ORDERS ===================== -->
-    <div data-pane="orders" class="dh-pane" hidden>
-      <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
-
-        <div class="dh-panel p-4 shrink-0">
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+<div class="xl:col-span-7">
+        <div class="h-full dh-panel h-full p-4 ">
           <div class="flex items-center justify-between mb-2">
             <h2 class="dh-h"><i class="fa-solid fa-clock text-amber-500"></i> When do orders go out?</h2>
             {% if best_weekday %}<span class="text-[10px] text-slate-400 font-mono">best weekday: {{ best_weekday }}</span>{% endif %}
@@ -352,8 +264,85 @@
           </div>
           <p class="text-[10px] text-slate-400 mt-1.5">Darker = more dispatches. Use it to plan packing shifts and courier pickups.</p>
         </div>
+</div>
+    <div class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0 ">
+          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-layer-group text-amber-500"></i> By category</h2>
+          <div class="dh-scroll">
+            {% for c in categories %}
+            <div class="py-1.5"><div class="flex justify-between text-[11px] gap-2"><span class="font-semibold text-slate-700 dark:text-slate-200 truncate">{{ c.name }}</span><span class="font-mono text-slate-500 shrink-0">{{ c.revenue }}</span></div>
+              <div class="dh-bar mt-1"><i style="width: {{ c.share|stringformat:'.1f' }}%"></i></div></div>
+            {% empty %}<p class="text-xs text-slate-400">No sales yet.</p>{% endfor %}
+          </div>
+        </div>
+        <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0 ">
+          <div class="flex items-center justify-between mb-2 shrink-0">
+            <h2 class="dh-h"><i class="fa-solid fa-map-location-dot text-amber-500"></i> Top states</h2>
+            {% if states_enabled %}<a href="{% url 'analytics_products' %}" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:underline">Map</a>{% endif %}
+          </div>
+          <div class="dh-scroll">
+            {% for s in top_states %}
+            <div class="py-1.5"><div class="flex justify-between text-[11px] gap-2"><span class="font-semibold text-slate-700 dark:text-slate-200 truncate">{{ s.name }}</span><span class="font-mono text-slate-500 shrink-0">{{ s.units }} &middot; {{ s.pct|stringformat:".0f" }}%</span></div>
+              <div class="dh-bar mt-1"><i style="width: {{ s.pct|stringformat:'.1f' }}%"></i></div></div>
+            {% empty %}<p class="text-xs text-slate-400">{% if states_enabled %}No state data yet. Run backfill_order_states.{% else %}Install the India-map analytics to see states here.{% endif %}</p>{% endfor %}
+          </div>
+        </div>
+    </div>
+  </section>
 
-        <div class="dh-panel p-4 flex flex-col min-h-[14rem] lg:min-h-0 flex-1">
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0 ">
+          <div class="flex items-center justify-between mb-2 shrink-0">
+            <h2 class="dh-h"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Low &amp; out of stock</h2>
+            <a href="{% url 'inventory_list' %}" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:underline">Inventory</a>
+          </div>
+          <div class="dh-scroll space-y-1.5">
+            {% for item in low_stock_items %}
+            <div class="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-2 rounded-xl">
+              <div class="min-w-0"><a href="{% url 'product_detail' item.pk %}" class="font-bold text-xs text-slate-900 dark:text-white hover:underline truncate block">{{ item.name }}</a><div class="text-[10px] text-slate-500 font-mono truncate">{{ item.sku }}</div></div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded {% if item.stock == 0 %}bg-rose-500 text-white{% else %}bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400{% endif %} font-bold text-[11px]">{% if item.stock == 0 %}Out{% else %}{{ item.stock }} left{% endif %}</span>
+                <a href="{% url 'stock_action' item.pk %}" class="w-7 h-7 flex items-center justify-center rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 transition" title="Add stock"><i class="fa-solid fa-plus text-xs"></i></a>
+              </div>
+            </div>
+            {% empty %}<div class="text-center py-6 text-slate-400 text-xs font-bold"><i class="fa-solid fa-circle-check text-emerald-500 text-2xl mb-2 block"></i>All products have enough stock.</div>{% endfor %}
+          </div>
+        </div>
+        <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0 ">
+          <h2 class="dh-h mb-2 shrink-0"><i class="fa-solid fa-hourglass-half text-amber-500"></i> Will run out soon</h2>
+          <div class="dh-scroll">
+            <table class="dh-table">
+              <thead><tr><th>Product</th><th class="r">Stock</th><th class="r">Sells/day</th><th class="r">Lasts</th></tr></thead>
+              <tbody>
+                {% for r in cover %}
+                <tr><td class="font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[130px]">{{ r.name }}</td><td class="r mono">{{ r.stock }}</td><td class="r mono">{{ r.per_day }}</td>
+                  <td class="r mono {% if r.days <= 7 %}text-rose-500 font-black{% elif r.days <= 21 %}text-amber-600 dark:text-amber-400 font-bold{% endif %}">{{ r.days|stringformat:".0f" }} d</td></tr>
+                {% empty %}<tr><td colspan="4" class="py-6 text-center text-slate-400">No sales to estimate from yet.</td></tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2 shrink-0">
+          <h2 class="dh-h"><i class="fa-solid fa-snowflake text-amber-500"></i> Not selling (30 d)</h2>
+          {% if dead_stock %}<span class="text-[10px] font-mono text-slate-400">{{ dead_value }} tied up</span>{% endif %}
+        </div>
+        <div class="dh-scroll">
+          <table class="dh-table">
+            <thead><tr><th>Product</th><th class="r">Units</th><th class="r">Last sale</th></tr></thead>
+            <tbody>
+              {% for r in dead_stock %}
+              <tr><td><a href="{% url 'product_detail' r.pk %}" class="font-semibold text-slate-700 dark:text-slate-200 hover:underline truncate block max-w-[170px]">{{ r.name }}</a></td><td class="r mono">{{ r.stock }}</td><td class="r mono text-slate-400 text-[10px]">{{ r.last }}</td></tr>
+              {% empty %}<tr><td colspan="3" class="py-6 text-center text-slate-400">Everything in stock has sold recently.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+  </section>
+
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+<div class="xl:col-span-8">
+        <div class="h-full dh-panel h-full p-4 flex flex-col flex-1">
           <div class="flex items-center justify-between mb-2 shrink-0">
             <h2 class="dh-h"><i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Recent dispatches</h2>
             <a href="{% url 'dispatch_logs' %}" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:underline">Full audit</a>
@@ -376,9 +365,9 @@
             </table>
           </div>
         </div>
-      </div>
-
-      <div class="lg:col-span-4 dh-panel p-4 flex flex-col min-h-0">
+</div>
+<div class="xl:col-span-4">
+      <div class="h-full dh-panel h-full p-4 flex flex-col min-h-0">
         <div class="flex items-center justify-between mb-2 shrink-0">
           <h2 class="dh-h"><i class="fa-solid fa-hourglass-start text-amber-500"></i> Waiting to dispatch</h2>
           <a href="{% url 'pdf_order_history' %}" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:underline">All orders</a>
@@ -393,9 +382,8 @@
           {% empty %}<div class="text-center py-8 text-slate-400 text-xs font-bold"><i class="fa-solid fa-circle-check text-emerald-500 text-2xl mb-2 block"></i>No orders waiting.</div>{% endfor %}
         </div>
       </div>
-    </div>
-
-  </div>
+</div>
+  </section>
 </div>
 
 <style>
@@ -423,10 +411,7 @@
   .dark .dh-tab.is-on{color:#fff}
   .dh-tab:focus-visible{outline:2px solid rgb(245 158 11);outline-offset:-2px;border-radius:.5rem}
   .dh-badge{min-width:1.15rem;padding:0 .35rem;border-radius:999px;font-size:.62rem;line-height:1.15rem;text-align:center;font-weight:900;background:rgb(245 158 11);color:rgb(15 23 42)}
-  .dh-pane{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;height:100%}
-  @media (min-width:1024px){.dh-pane{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}.dh-pane>.lg\:col-span-8{grid-column:span 8}.dh-pane>.lg\:col-span-4{grid-column:span 4}}
-  .dh-scroll{flex:1 1 auto;min-height:0;overflow:auto}
-  @media (max-width:1023px){.dh-scroll{max-height:22rem}}
+  .dh-scroll{flex:1 1 auto;min-height:0;overflow:auto;max-height:26rem}
   .dh-table{width:100%;font-size:.72rem;border-collapse:separate;border-spacing:0}
   .dh-table th{position:sticky;top:0;z-index:1;text-align:left;padding:.35rem .6rem .35rem 0;font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgb(148 163 184);background:#fff;white-space:nowrap}
   .dark .dh-table th{background:rgb(30 41 59)}
@@ -476,18 +461,6 @@ document.addEventListener('DOMContentLoaded', function () {
     el.style.background = b[1]; el.style.color = b[2];
     if (b[3]) { var i = document.createElement('i'); i.className = b[3]; el.appendChild(i); } else el.textContent = b[4];
   });
-
-  // ---- Tabs (no page scroll: each tab fits the screen) ----
-  var tabs = [].slice.call(document.querySelectorAll('#dh-tabs .dh-tab')), panes = [].slice.call(document.querySelectorAll('.dh-pane'));
-  function show(name) {
-    tabs.forEach(function (t) { var on = t.dataset.pane === name; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
-    panes.forEach(function (p) { p.hidden = p.dataset.pane !== name; });
-    try { localStorage.setItem('dashTab', name); } catch (e) {}
-    if (typeof Chart !== 'undefined') Object.values(Chart.instances).forEach(function (c) { c.resize(); });
-  }
-  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.pane); }); });
-  var saved = null; try { saved = localStorage.getItem('dashTab'); } catch (e) {}
-  if (saved && tabs.some(function (t) { return t.dataset.pane === saved; })) show(saved);
 
   // ---- Charts ----
   if (typeof Chart === 'undefined') return;
