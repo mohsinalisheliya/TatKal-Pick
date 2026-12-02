@@ -1,8 +1,8 @@
+from datetime import datetime, time, timedelta
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
-from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 from openpyxl import load_workbook
@@ -452,6 +452,23 @@ class DashboardDateFilterTests(TestCase):
 		today = timezone.localdate()
 		start_date = today - timedelta(days=4)
 		end_date = today - timedelta(days=1)
+		item = JewelrySKU.objects.create(name='Date Filter Product', purchase_price=10)
+		for day, quantity in (
+			(start_date - timedelta(days=1), 5),
+			(start_date, 1),
+			(end_date, 2),
+			(end_date + timedelta(days=1), 7),
+		):
+			log = DispatchLog.objects.create(
+				sku=item,
+				platform_name='Test',
+				quantity=quantity,
+				sold_price=20,
+			)
+			dispatched_at = datetime.combine(day, time.min)
+			DispatchLog.objects.filter(pk=log.pk).update(
+				dispatched_at=timezone.make_aware(dispatched_at),
+			)
 
 		response = self.client.get(self.url, {
 			'period': 'custom',
@@ -465,6 +482,7 @@ class DashboardDateFilterTests(TestCase):
 		self.assertEqual(response.context['end_date'], end_date)
 		self.assertEqual(response.context['days'], 4)
 		self.assertEqual(len(response.context['chart']['labels']), 4)
+		self.assertEqual(sum(response.context['chart']['units']), 3)
 
 
 class ProductDetailTests(TestCase):
