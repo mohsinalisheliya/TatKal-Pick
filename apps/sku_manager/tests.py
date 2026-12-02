@@ -1,6 +1,8 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
+from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 from openpyxl import load_workbook
@@ -423,6 +425,46 @@ class BoxManagerColorTests(TestCase):
 				self.assertRedirects(response, self.url)
 
 		self.assertEqual(StorageBox.objects.count(), 1)
+
+
+class DashboardDateFilterTests(TestCase):
+	def setUp(self):
+		user = get_user_model().objects.create_user(username='dashboard-user', password='test-password')
+		self.client.force_login(user)
+		self.url = reverse('dashboard')
+
+	def test_preset_date_ranges_are_available_and_selectable(self):
+		today = timezone.localdate()
+		expected_days = {'today': 1, '3d': 3, '7d': 7, '30d': 30}
+		for period, days in expected_days.items():
+			with self.subTest(period=period):
+				response = self.client.get(self.url, {'period': period})
+				self.assertEqual(response.status_code, 200)
+				self.assertEqual(response.context['days'], days)
+				self.assertEqual(response.context['end_date'], today)
+
+		response = self.client.get(self.url, {'period': '6m'})
+		self.assertEqual(response.context['selected_period'], '6m')
+		self.assertContains(response, '3 months')
+		self.assertContains(response, 'Last year')
+
+	def test_custom_date_range_filters_to_the_selected_full_days(self):
+		today = timezone.localdate()
+		start_date = today - timedelta(days=4)
+		end_date = today - timedelta(days=1)
+
+		response = self.client.get(self.url, {
+			'period': 'custom',
+			'start_date': start_date.isoformat(),
+			'end_date': end_date.isoformat(),
+		})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.context['selected_period'], 'custom')
+		self.assertEqual(response.context['start_date'], start_date)
+		self.assertEqual(response.context['end_date'], end_date)
+		self.assertEqual(response.context['days'], 4)
+		self.assertEqual(len(response.context['chart']['labels']), 4)
 
 
 class ProductDetailTests(TestCase):

@@ -57,7 +57,6 @@ class SeparationTests(Base):
         '/prices/': ('admin',), '/pos/': ('cashier',), '/pos/sales/': ('cashier',), '/pos/api/products/': ('cashier',),
         '/master/': ('master',), '/master/users/': ('master',), '/master/settings/': ('master',), '/master/logs/': ('master',),
         '/scanner/': ('operator',),
-        '/orders/batch/': ('operator',),
         '/logout/': ('admin', 'master', 'operator', 'cashier'), '/account/password/': ('admin', 'master', 'operator', 'cashier'),
     }
 
@@ -88,6 +87,7 @@ class SeparationTests(Base):
             seller_sku='ADMIN-SKU',
             quantity=1,
         )
+        self.assertEqual(self.client.get(reverse('pdf_order_batch'), {'ids': order.pk}).status_code, 200)
         self.assertEqual(self.client.get(reverse('pdf_order_review', args=[order.pk])).status_code, 200)
         for url in ('/pos/', '/master/', '/master/settings/', '/desk/'):
             self.assertEqual(self.client.get(url).status_code, 302, url)
