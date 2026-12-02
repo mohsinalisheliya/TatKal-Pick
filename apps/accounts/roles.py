@@ -25,6 +25,7 @@ OPERATOR_URL_NAMES = {
     'pdf_order_scan_file', 'pdf_order_stamped_file', 'pdf_order_review',
     'order_cancellation',
 }
+ADMIN_SHARED_URL_NAMES = {'pdf_order_export'}
 
 
 def get_profile(user):

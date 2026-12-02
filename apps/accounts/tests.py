@@ -48,6 +48,7 @@ class SeparationTests(Base):
     PATHS = {
         '/': ('admin',), '/inventory/': ('admin',), '/products/': ('admin',), '/analytics/products/': ('admin',),
         '/export/': ('admin',), '/suppliers/': ('admin',), '/import/': ('admin',),
+        '/orders/history/export/': ('admin', 'operator'),
         '/prices/': ('admin',), '/pos/': ('cashier',), '/pos/sales/': ('cashier',), '/pos/api/products/': ('cashier',),
         '/master/': ('master',), '/master/users/': ('master',), '/master/settings/': ('master',), '/master/logs/': ('master',),
         '/scanner/': ('operator',), '/orders/scan-pdf/': ('operator',), '/cancellations/': ('operator',),
@@ -70,6 +71,7 @@ class SeparationTests(Base):
 
     def test_real_redirects_for_pages_that_render_here(self):
         self.client.force_login(self.adam)
+        self.assertEqual(self.client.get(reverse('pdf_order_export')).status_code, 200)
         for url in ('/pos/', '/master/', '/master/settings/', '/desk/'):
             self.assertEqual(self.client.get(url).status_code, 302, url)
         self.client.force_login(self.boss)

@@ -4,7 +4,16 @@ from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
 
 from .audit import log
-from .roles import ADMIN, CASHIER, MASTER, OPERATOR, OPERATOR_URL_NAMES, get_role, home_name
+from .roles import (
+    ADMIN,
+    ADMIN_SHARED_URL_NAMES,
+    CASHIER,
+    MASTER,
+    OPERATOR,
+    OPERATOR_URL_NAMES,
+    get_role,
+    home_name,
+)
 
 SKIP_LOG_PREFIXES = ('/static/', '/media/', '/favicon')
 
@@ -41,7 +50,13 @@ class RoleAccessMiddleware:
         if role == OPERATOR:
             return match.url_name in OPERATOR_URL_NAMES
         if role == ADMIN:
-            return app not in ('masteradmin', 'backups', 'pos', 'django') and match.url_name not in OPERATOR_URL_NAMES
+            return (
+                app not in ('masteradmin', 'backups', 'pos', 'django')
+                and (
+                    match.url_name not in OPERATOR_URL_NAMES
+                    or match.url_name in ADMIN_SHARED_URL_NAMES
+                )
+            )
         return False
 
     def __call__(self, request):
