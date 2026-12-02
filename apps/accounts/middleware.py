@@ -23,8 +23,8 @@ class RoleAccessMiddleware:
 
     Every role lives in its own app and cannot open the others:
       master   -> /master/ only                      (reads data, manages users & settings)
-      admin    -> the admin app (inventory, products, suppliers, import ...) plus shared marketplace order workflows
-                  but NOT /pos/, /master/, or the physical barcode dispatch scanner
+      admin    -> the admin app (inventory, products, suppliers, import ...) plus shared fulfillment workflows
+                  but NOT /pos/, /master/, or the camera-based SKU scanner
       operator -> only the scan / PDF / return pages (OPERATOR_URL_NAMES)
       cashier  -> /pos/ only
     Login, logout, change-password and static/media files are open to everybody who is signed in.

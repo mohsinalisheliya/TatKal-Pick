@@ -54,6 +54,7 @@ class SeparationTests(Base):
         '/orders/batch/': ('admin', 'operator'),
         '/orders/43/review/': ('admin', 'operator'),
         '/cancellations/': ('admin', 'operator'),
+        '/dispatch/TEST-SKU/': ('admin', 'operator'),
         '/prices/': ('admin',), '/pos/': ('cashier',), '/pos/sales/': ('cashier',), '/pos/api/products/': ('cashier',),
         '/master/': ('master',), '/master/users/': ('master',), '/master/settings/': ('master',), '/master/logs/': ('master',),
         '/scanner/': ('operator',),
@@ -75,6 +76,7 @@ class SeparationTests(Base):
 
     def test_real_redirects_for_pages_that_render_here(self):
         self.client.force_login(self.adam)
+        self.assertEqual(self.client.get(reverse('scan_dispatch', args=[self.ring.sku])).status_code, 200)
         self.assertEqual(self.client.get(reverse('pdf_order_scan')).status_code, 200)
         self.assertEqual(self.client.get(reverse('pdf_order_export')).status_code, 200)
         self.assertEqual(self.client.get(reverse('pdf_order_history')).status_code, 200)
