@@ -12,9 +12,27 @@
         <i class="fa-solid fa-cloud-arrow-down"></i> Data & Reports
       </div>
       <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Export Data Center</h1>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Download centralized CSV and Excel backups for accounting, audits, and analysis.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Download CSV and Excel backups for accounting, audits, and analysis.</p>
     </div>
   </header>
+
+  <form method="get" class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 p-4">
+    <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Data period
+      <select name="range" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white">
+        {% for option in export_options %}
+          <option value="{{ option.key }}" {% if export_range == option.key %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">From
+      <input type="date" name="start_date" value="{{ export_start_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-white">
+    </label>
+    <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">To
+      <input type="date" name="end_date" value="{{ export_end_date|date:'Y-m-d' }}" max="{{ today_date|date:'Y-m-d' }}" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-white">
+    </label>
+    <button type="submit" class="rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 px-4 py-2 text-xs font-bold text-white transition">Apply period</button>
+    <p class="basis-full text-[10px] text-slate-500 dark:text-slate-400">Last week and last month cover the most recent 7 or 30 days, including today. For custom dates, select both dates. Inventory exports the current snapshot.</p>
+  </form>
 
   <!-- Export Cards Grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -48,7 +66,7 @@
           <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ order_count }} Orders</div>
         </div>
       </div>
-      <a href="{% url 'pdf_order_export' %}" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+      <a href="{% url 'pdf_order_export' %}{{ export_query }}" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
         <i class="fa-solid fa-file-excel"></i> Download Excel
       </a>
     </div>
@@ -65,7 +83,7 @@
           <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ dispatch_count }} Logs</div>
         </div>
       </div>
-      <a href="{% url 'export_dispatch_logs' %}" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+      <a href="{% url 'export_dispatch_logs' %}{{ export_query }}" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
         <i class="fa-solid fa-download"></i> Download CSV
       </a>
     </div>
@@ -82,7 +100,24 @@
           <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ batch_count }} Batches</div>
         </div>
       </div>
-      <a href="{% url 'export_batches_csv' %}" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+      <a href="{% url 'export_batches_csv' %}{{ export_query }}" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+        <i class="fa-solid fa-download"></i> Download CSV
+      </a>
+    </div>
+
+    <!-- 5. Returns & Cancellations -->
+    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+      <div class="flex items-start gap-4 mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center text-2xl shrink-0">
+          <i class="fa-solid fa-arrow-rotate-left"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-black text-slate-900 dark:text-white">Returns &amp; Cancellations</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Export customer RTO/cancelled orders and manually recorded returns, including quantities and stock-restored status.</p>
+          <div class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ return_count }} Returns</div>
+        </div>
+      </div>
+      <a href="{% url 'export_returns_csv' %}{{ export_query }}" class="w-full bg-rose-500 hover:bg-rose-400 text-white font-bold py-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
         <i class="fa-solid fa-download"></i> Download CSV
       </a>
     </div>

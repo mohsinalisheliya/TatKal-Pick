@@ -1367,7 +1367,17 @@ def pdf_order_history(request):
 
 @login_required(login_url='login')
 def pdf_order_export(request):
-    orders = MarketplaceOrder.objects.select_related('sku').order_by('-created_at', '-pk')
+    try:
+        _, date_range = _get_export_date_range(request)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect('export_center')
+
+    orders = _filter_export_dates(
+        MarketplaceOrder.objects.select_related('sku'),
+        'created_at',
+        date_range,
+    ).order_by('-created_at', '-pk')
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = 'Scanned Orders'

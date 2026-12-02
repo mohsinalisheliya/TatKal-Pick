@@ -56,6 +56,7 @@ urlpatterns = [
     path('export/inventory/', views.export_inventory_csv, name='export_inventory_csv'),
     path('export/dispatch-logs/', views.export_dispatch_logs, name='export_dispatch_logs'),
     path('export/batches/', views.export_batches_csv, name='export_batches_csv'),
+    path('export/returns/', views.export_returns_csv, name='export_returns_csv'),
     
     # Scanner & Dispatch
     path('scanner/', views.sku_scanner, name='sku_scanner'),
