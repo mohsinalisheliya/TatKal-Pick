@@ -13,7 +13,9 @@ class Command(BaseCommand):
                        help='Also create a supplier called "Primary Supplier" (the old automatic value).')
 
     def handle(self, *a, **o):
-        skip = set() if o['include_default'] else {'primary supplier'}
+        skip = {'customer rto/return', 'manual return/rto'}
+        if not o['include_default']:
+            skip.add('primary supplier')
         made = linked = 0
         for name in StockBatch.objects.filter(supplier__isnull=True).exclude(supplier_name='') \
                 .values_list('supplier_name', flat=True).distinct():

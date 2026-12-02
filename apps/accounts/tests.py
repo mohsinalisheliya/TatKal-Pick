@@ -296,6 +296,8 @@ class SupplierTests(Base):
     def test_link_suppliers_command(self):
         StockBatch.objects.all().update(supplier_name='Shree Traders')
         StockBatch.objects.create(sku=self.ring, batch_no='B', quantity=1, supplier_name='Primary Supplier')
+        StockBatch.objects.create(sku=self.ring, batch_no='RTO-1', quantity=1, supplier_name='Customer RTO/Return')
+        StockBatch.objects.create(sku=self.ring, batch_no='RTO-2', quantity=1, supplier_name='Manual Return/RTO')
         call_command('link_suppliers')
         self.assertEqual(list(Supplier.objects.values_list('name', flat=True)), ['Shree Traders'])
         self.assertEqual(StockBatch.objects.filter(supplier__isnull=False).count(), 1)
