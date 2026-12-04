@@ -29,7 +29,7 @@
 <div id="sm-alerts" class="space-y-2 hidden"></div>
 
 <!-- ======== TILES ======== -->
-<section class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
   <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-microchip text-violet-500"></i> CPU</div>
     <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-cpu" cx="32" cy="32" r="26" class="sm-ring"/></svg>
     <div class="min-w-0"><div id="t-cpu" class="text-2xl font-black mono leading-none">-</div><div id="s-cpu" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
@@ -49,6 +49,12 @@
     <div class="mt-3 space-y-1.5"><div class="flex items-center gap-2 text-sm"><i class="fa-solid fa-arrow-down text-emerald-500 w-4"></i><span id="t-down" class="font-black mono">-</span></div>
     <div class="flex items-center gap-2 text-sm"><i class="fa-solid fa-arrow-up text-sky-500 w-4"></i><span id="t-up" class="font-black mono">-</span></div></div>
     <div id="s-net" class="text-[10px] text-slate-400 mt-1.5">&nbsp;</div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-bolt text-amber-500"></i> Power draw</div>
+    <div class="mt-2"><div id="t-pow" class="text-2xl font-black mono leading-none">-</div><div id="s-pow" class="text-[10px] text-slate-400 mt-1.5 leading-snug">&nbsp;</div>
+    <div class="sm-bar mt-2.5"><i id="b-pow" style="width:0;background:#f59e0b"></i></div></div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-battery-half text-lime-500"></i> Battery</div>
+    <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-bat" cx="32" cy="32" r="26" class="sm-ring"/></svg>
+    <div class="min-w-0"><div id="t-bat" class="text-2xl font-black mono leading-none">-</div><div id="s-bat" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
 </section>
 
 <!-- ======== LIVE CHARTS ======== -->
@@ -85,6 +91,39 @@
   <div class="sm-card p-4">
     <div class="flex items-center justify-between mb-2"><h2 class="sm-h">Disk activity</h2><span class="text-[10px] text-slate-400 mono" id="c-dio-note">&nbsp;</span></div>
     <div class="relative h-40"><canvas id="ch-dio"></canvas></div>
+  </div>
+</section>
+
+<!-- ======== POWER + BATTERY ======== -->
+<section class="grid lg:grid-cols-2 gap-4">
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">Power consumption</h2><span class="text-[10px] text-slate-400 mono" id="c-pow-note">&nbsp;</span></div>
+    <div class="relative h-40"><canvas id="ch-pow"></canvas></div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-center">
+      <div class="sm-mini"><span>Now</span><b id="p-now">-</b></div>
+      <div class="sm-mini"><span>Energy used (this visit)</span><b id="p-wh">-</b></div>
+      <div class="sm-mini"><span>If it stays like this</span><b id="p-day">-</b></div>
+      <div class="sm-mini"><span>Cost per month</span><b id="p-cost">-</b></div>
+    </div>
+    <p class="text-[10px] text-slate-400 mt-2 leading-relaxed" id="p-note">Software can only read the CPU and GPU (and the battery when unplugged), not the power taken from the wall socket. For the exact wall figure use a smart plug or power meter.</p>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-3"><h2 class="sm-h">Battery usage</h2><span class="text-[10px] text-slate-400" id="bat-state">&nbsp;</span></div>
+    <div id="bat-none" class="hidden text-xs text-slate-400">This computer has no battery (it is a desktop or the battery is not reported). Power draw above still works.</div>
+    <div id="bat-box">
+      <div class="flex items-center gap-4">
+        <div class="relative w-28 shrink-0"><div class="h-12 rounded-lg border-2 border-slate-400 dark:border-slate-500 p-[3px] relative"><div id="bat-fill" class="h-full rounded-[3px]" style="width:0;background:#10b981;transition:width .5s,background .3s"></div><span class="absolute -right-[7px] top-3 w-[5px] h-5 rounded-r bg-slate-400 dark:bg-slate-500"></span></div>
+          <div id="bat-pct" class="text-center text-lg font-black mono mt-1">-</div></div>
+        <div class="flex-1 min-w-0 text-xs space-y-1" id="bat-lines"></div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-center">
+        <div class="sm-mini"><span>Battery draw</span><b id="b-rate">-</b></div>
+        <div class="sm-mini"><span>Health</span><b id="b-health">-</b></div>
+        <div class="sm-mini"><span>Charge cycles</span><b id="b-cycles">-</b></div>
+        <div class="sm-mini"><span>Power plan</span><b id="b-plan">-</b></div>
+      </div>
+      <div class="mt-3"><div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Health (full charge vs when new)</span><span id="b-cap" class="mono"></span></div><div class="sm-bar"><i id="b-healthbar" style="width:0;background:#10b981"></i></div></div>
+    </div>
   </div>
 </section>
 
@@ -150,7 +189,7 @@
   var URL_DATA = "{% url 'master_system_data' %}", MAX = 60, HEAVY_EVERY_MS = 6000;
   var $ = function (id) { return document.getElementById(id); };
   var OK = '#10b981', WARN = '#f59e0b', BAD = '#f43f5e', VIOLET = '#8b5cf6', SKY = '#0ea5e9', TEAL = '#14b8a6';
-  var interval = 2000, paused = false, timer = null, busy = false, prev = null, lastHeavy = 0, last = {}, procMode = 'cpu', th = {cpu:90, ram:90, disk:90, gpu:95, cpu_temp:90, gpu_temp:85};
+  var energyWh = 0, interval = 2000, paused = false, timer = null, busy = false, prev = null, lastHeavy = 0, last = {}, procMode = 'cpu', th = {cpu:90, ram:90, disk:90, gpu:95, cpu_temp:90, gpu_temp:85};
   try { var s = parseInt(localStorage.getItem('sysInterval'), 10); if (s) { interval = s; $('sm-interval').value = String(s); } } catch (e) {}
 
   // ---------- helpers
@@ -181,6 +220,7 @@
     gpu: mk('ch-gpu', [{label: 'GPU load %', color: WARN}, {label: 'VRAM %', color: TEAL, fill: false}], {scales: {y: {min: 0, max: 100, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + '%'; }}}}}),
     temp: mk('ch-temp', [{label: 'CPU °C', color: BAD}, {label: 'GPU °C', color: WARN, fill: false}], {scales: {y: {min: 20, suggestedMax: 100, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + '°'; }}}}}),
     net: mk('ch-net', [{label: 'Download', color: OK}, {label: 'Upload', color: SKY, fill: false}], {scales: {y: {min: 0, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return bytes(v, 0) + '/s'; }}}}}),
+    pow: mk('ch-pow', [{label: 'CPU W', color: VIOLET}, {label: 'GPU W', color: WARN}, {label: 'Battery draw W', color: BAD, fill: false}], {scales: {y: {min: 0, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + ' W'; }}}}}),
     dio: mk('ch-dio', [{label: 'Read', color: VIOLET}, {label: 'Write', color: WARN, fill: false}], {scales: {y: {min: 0, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return bytes(v, 0) + '/s'; }}}}})
   };
   function push(ch, values) {
@@ -259,12 +299,55 @@
       var hot = x.unit.indexOf('°') === 0 && x.value >= 85;
       return '<tr><td class="font-semibold">' + esc(x.name) + '</td><td class="text-slate-400 truncate max-w-[9rem]">' + esc(x.hardware) + '</td><td class="text-right mono font-bold ' + (hot ? 'text-rose-500' : '') + '">' + x.value.toFixed(x.unit === 'RPM' ? 0 : 1) + ' ' + esc(x.unit) + '</td><td class="text-right mono text-slate-400">' + (x.max != null ? x.max.toFixed(x.unit === 'RPM' ? 0 : 1) : '-') + '</td></tr>';
     }).join('') : '<tr><td colspan="4" class="py-6 text-center text-slate-400">No sensors reported. See the Temperatures box for the one-time setup.</td></tr>';
+    // power + battery
+    renderPower(d, dt);
     // alerts
     var al = $('sm-alerts'); if (d.alerts.length) {
       al.classList.remove('hidden');
       al.innerHTML = d.alerts.map(function (a) { return '<div class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold border ' + (a.level === 'crit' ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300') + '"><i class="fa-solid fa-triangle-exclamation"></i>' + esc(a.text) + '</div>'; }).join('');
     } else { al.classList.add('hidden'); al.innerHTML = ''; }
     // battery in info built below
+  }
+
+  function fmtDur(sec) { if (!sec) return ''; var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return (h ? h + 'h ' : '') + m + 'm'; }
+  function renderPower(d, dt) {
+    var p = d.power || {}, b = d.battery, total = p.system_w != null ? p.system_w : p.measured_w, cur = p.currency || '₹';
+    // tile
+    if (total != null) {
+      $('t-pow').textContent = total.toFixed(0) + ' W';
+      var parts = []; if (p.cpu_w != null) parts.push('CPU ' + p.cpu_w.toFixed(0) + ' W'); if (p.gpu_w != null) parts.push('GPU ' + p.gpu_w.toFixed(0) + ' W');
+      $('s-pow').textContent = p.system_w != null ? 'Whole laptop on battery' + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.join(' · ') + ' (measured parts)';
+      $('b-pow').style.width = Math.min(100, total / 120 * 100) + '%'; $('b-pow').style.background = level(total, 60, 90) === OK ? '#f59e0b' : level(total, 60, 90);
+    } else { $('t-pow').textContent = 'n/a'; $('s-pow').textContent = 'No power sensor - see Temperatures setup'; $('b-pow').style.width = '0'; }
+    // chart + energy
+    push(charts.pow, [p.cpu_w, p.gpu_w, p.system_w]);
+    if (total != null && dt > 0 && dt < 30) energyWh += total * dt / 3600;
+    $('p-now').textContent = total != null ? total.toFixed(0) + ' W' : '-';
+    $('p-wh').textContent = total != null ? (energyWh < 1000 ? energyWh.toFixed(1) + ' Wh' : (energyWh / 1000).toFixed(2) + ' kWh') : '-';
+    if (total != null) {
+      var kwhDay = total * 24 / 1000, kwhMonth = kwhDay * 30;
+      $('p-day').textContent = kwhDay.toFixed(2) + ' kWh/day'; $('p-cost').textContent = cur + (kwhMonth * (p.rate_per_kwh || 8)).toFixed(0);
+      $('c-pow-note').textContent = 'at ' + cur + (p.rate_per_kwh || 8) + ' per unit';
+    } else { $('p-day').textContent = '-'; $('p-cost').textContent = '-'; $('c-pow-note').textContent = ''; }
+    // battery
+    $('bat-box').classList.toggle('hidden', !b); $('bat-none').classList.toggle('hidden', !!b);
+    if (!b) { $('t-bat').textContent = 'none'; gauge('g-bat', 0, '#94a3b8'); $('s-bat').textContent = 'Runs on mains power'; $('bat-state').textContent = ''; return; }
+    var low = b.percent <= (th.battery || 20) && b.state === 'discharging', col = low ? BAD : (b.percent <= 40 && b.state === 'discharging' ? WARN : OK);
+    var label = {charging: 'Charging', discharging: 'On battery', full: 'Fully charged', plugged: 'Plugged in'}[b.state] || '';
+    $('t-bat').textContent = b.percent.toFixed(0) + '%'; gauge('g-bat', b.percent, col);
+    $('s-bat').textContent = label + (b.secs_left ? ' · ' + (b.state === 'charging' ? fmtDur(b.secs_left) + ' to full' : fmtDur(b.secs_left) + ' left') : '');
+    $('bat-state').textContent = label; $('bat-fill').style.width = b.percent + '%'; $('bat-fill').style.background = col; $('bat-pct').textContent = b.percent.toFixed(0) + '%';
+    var lines = [];
+    lines.push('<div><span class="text-slate-400">Status</span> <b>' + label + '</b></div>');
+    if (b.secs_left) lines.push('<div><span class="text-slate-400">' + (b.state === 'charging' ? 'Full in' : 'Time left') + '</span> <b>' + fmtDur(b.secs_left) + '</b></div>');
+    if (b.now_wh != null && b.full_wh) lines.push('<div><span class="text-slate-400">Energy stored</span> <b class="mono">' + b.now_wh.toFixed(1) + ' / ' + b.full_wh.toFixed(1) + ' Wh</b></div>');
+    if (b.state === 'discharging' && b.rate_w && b.now_wh) lines.push('<div><span class="text-slate-400">At this draw lasts</span> <b>' + fmtDur(b.now_wh / b.rate_w * 3600) + '</b></div>');
+    if (b.voltage) lines.push('<div><span class="text-slate-400">Voltage</span> <b class="mono">' + b.voltage.toFixed(1) + ' V</b></div>');
+    $('bat-lines').innerHTML = lines.join('');
+    $('b-rate').textContent = b.rate_w != null ? (b.state === 'charging' ? '+' : (b.state === 'discharging' ? '-' : '')) + b.rate_w.toFixed(1) + ' W' : (b.state === 'plugged' || b.state === 'full' ? '0 W' : '-');
+    $('b-health').textContent = b.health != null ? b.health.toFixed(0) + '%' : '-'; $('b-cycles').textContent = b.cycles != null ? b.cycles : '-'; $('b-plan').textContent = p.plan || '-';
+    $('b-healthbar').style.width = (b.health || 0) + '%'; $('b-healthbar').style.background = b.health == null ? '#94a3b8' : (b.health < 60 ? BAD : (b.health < 80 ? WARN : OK));
+    $('b-cap').textContent = b.full_wh && b.design_wh ? b.full_wh.toFixed(0) + ' of ' + b.design_wh.toFixed(0) + ' Wh' : '';
   }
 
   function renderHeavy(d) {
@@ -281,7 +364,7 @@
         it('Python / Django', esc(i.python) + ' / ' + esc(i.django)) +
         it('Database', esc(i.db.engine) + (i.db.size != null ? ' · ' + bytes(i.db.size) : '')) + it('Uploaded images (media)', i.media_size != null ? bytes(i.media_size) : '-') +
         it('Last backup', bk) + it('People active (30 min)', i.active_users != null ? i.active_users : '-') +
-        it('Battery', b ? b.percent.toFixed(0) + '% ' + (b.plugged ? '(plugged in)' : '(on battery' + (b.secs_left ? ', ' + dur(b.secs_left) + ' left' : '') + ')') : 'no battery') +
+        it('Battery', b ? b.percent.toFixed(0) + '% ' + (b.state === 'discharging' ? '(on battery' + (b.secs_left ? ', ' + fmtDur(b.secs_left) + ' left' : '') + ')' : '(' + b.state + ')') : 'no battery') +
         it('Debug mode', i.debug ? '<span class="text-amber-500">ON - turn off before real use</span>' : 'off') + it('Time zone', esc(i.tz));
     }
   }
