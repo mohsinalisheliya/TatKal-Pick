@@ -29,7 +29,7 @@ NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 LHM_URL = getattr(settings, 'SYSMON_LHM_URL', 'http://127.0.0.1:8085/data.json')
 
 THRESHOLDS = {'cpu': 90, 'ram': 90, 'disk': 90, 'disk_free_gb': 10, 'gpu': 95,
-              'cpu_temp': 90, 'gpu_temp': 85, 'battery': 20}
+              'cpu_temp': 90, 'gpu_temp': 85, 'battery': 20, 'battery_health': 60}
 THRESHOLDS.update(getattr(settings, 'SYSMON_THRESHOLDS', {}))
 
 _cache = {}
@@ -51,6 +51,33 @@ def _cached(key, ttl, fn):
     with _lock:
         _cache[key] = (time.time(), value)
     return value
+
+
+_running = set()
+
+
+def _bg(key, ttl, fn):
+    """Like _cached, but slow work (PowerShell) runs in a thread and the page gets the last value meanwhile."""
+    now = time.time()
+    with _lock:
+        hit = _cache.get(key)
+        if hit and now - hit[0] < ttl:
+            return hit[1]
+        if key in _running:
+            return hit[1] if hit else None
+        _running.add(key)
+
+    def work():
+        try:
+            value = fn()
+        except Exception:
+            value = None
+        with _lock:
+            _cache[key] = (time.time(), value)
+            _running.discard(key)
+
+    threading.Thread(target=work, daemon=True).start()
+    return hit[1] if hit else None
 
 
 def _num(text):
@@ -198,7 +225,7 @@ def _sensors():
             pass
 
     if res['cpu_temp'] is None and IS_WIN:
-        acpi = _cached('acpi', 15.0, _acpi_temp)
+        acpi = _bg('acpi', 15.0, _acpi_temp)
         if acpi is not None:
             res['cpu_temp'] = acpi
             res['temps'].append({'hardware': 'Motherboard', 'name': 'ACPI thermal zone', 'value': round(acpi, 1), 'unit': '°C', 'max': None})
@@ -336,6 +363,176 @@ def _info():
     return info
 
 
+
+# ------------------------------------------------------------------ battery & power
+def _ps_json(script, timeout=9):
+    out = subprocess.run(['powershell', '-NoProfile', '-Command', script], capture_output=True, text=True,
+                         timeout=timeout, creationflags=NO_WINDOW)
+    text = (out.stdout or '').strip()
+    return json.loads(text) if text else None
+
+
+def _battery_windows():
+    data = _ps_json(
+        "$s=Get-CimInstance -Namespace root/wmi -ClassName BatteryStatus -EA 0 | Select-Object -First 1 "
+        "Charging,Discharging,ChargeRate,DischargeRate,RemainingCapacity,Voltage;"
+        "$f=Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -EA 0 | Select-Object -First 1 FullChargedCapacity;"
+        "$d=Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -EA 0 | Select-Object -First 1 DesignedCapacity;"
+        "$c=Get-CimInstance -Namespace root/wmi -ClassName BatteryCycleCount -EA 0 | Select-Object -First 1 CycleCount;"
+        "@{s=$s;f=$f;d=$d;c=$c} | ConvertTo-Json -Depth 3 -Compress")
+    if not data or not data.get('s'):
+        return None
+    st = data['s']
+    out = {'charging': bool(st.get('Charging')), 'discharging': bool(st.get('Discharging'))}
+    mw = st.get('DischargeRate') if st.get('Discharging') else st.get('ChargeRate')
+    if mw:
+        out['rate_w'] = abs(float(mw)) / 1000.0
+    if st.get('Voltage'):
+        out['voltage'] = float(st['Voltage']) / 1000.0
+    if st.get('RemainingCapacity') is not None:
+        out['now_wh'] = float(st['RemainingCapacity']) / 1000.0
+    full = (data.get('f') or {}).get('FullChargedCapacity')
+    design = (data.get('d') or {}).get('DesignedCapacity')
+    if full:
+        out['full_wh'] = float(full) / 1000.0
+    if design:
+        out['design_wh'] = float(design) / 1000.0
+    if full and design:
+        out['health'] = min(100.0, float(full) / float(design) * 100.0)
+    cyc = (data.get('c') or {}).get('CycleCount')
+    if cyc is not None:
+        out['cycles'] = int(cyc)
+    return out
+
+
+def _battery_linux():
+    base = Path('/sys/class/power_supply')
+    if not base.exists():
+        return None
+    for bat in sorted(base.glob('BAT*')):
+        def rd(name):
+            try:
+                return (bat / name).read_text().strip()
+            except OSError:
+                return None
+        status = (rd('status') or '').lower()
+        out = {'charging': status == 'charging', 'discharging': status == 'discharging'}
+        volt = _num(rd('voltage_now'))
+        volt = volt / 1e6 if volt else None
+        power = _num(rd('power_now'))
+        if power:
+            out['rate_w'] = power / 1e6
+        elif volt and _num(rd('current_now')):
+            out['rate_w'] = _num(rd('current_now')) / 1e6 * volt
+        if volt:
+            out['voltage'] = volt
+        for key, f in (('now_wh', 'energy_now'), ('full_wh', 'energy_full'), ('design_wh', 'energy_full_design')):
+            v = _num(rd(f))
+            if v:
+                out[key] = v / 1e6
+        if 'full_wh' not in out and volt:                       # some laptops report charge (Ah) instead of energy
+            for key, f in (('now_wh', 'charge_now'), ('full_wh', 'charge_full'), ('design_wh', 'charge_full_design')):
+                v = _num(rd(f))
+                if v:
+                    out[key] = v / 1e6 * volt
+        if out.get('full_wh') and out.get('design_wh'):
+            out['health'] = min(100.0, out['full_wh'] / out['design_wh'] * 100.0)
+        cyc = _num(rd('cycle_count'))
+        if cyc is not None:
+            out['cycles'] = int(cyc)
+        return out
+    return None
+
+
+def _battery_lhm():
+    """Battery sensors that LibreHardwareMonitor exposes (when it is running)."""
+    rows = [s for s in (_cached('lhm', 1.0, _lhm) or []) if re.search(r'batter', s['hardware'], re.I)]
+    if not rows:
+        return None
+    out = {}
+    for r in rows:
+        n = r['name'].lower()
+        if 'discharge rate' in n:
+            out['rate_w'] = r['value']; out['discharging'] = r['value'] > 0
+        elif 'charge rate' in n:
+            out['rate_w'] = r['value']; out['charging'] = r['value'] > 0
+        elif 'voltage' in n:
+            out['voltage'] = r['value']
+        elif 'degradation' in n:
+            out['health'] = max(0.0, 100.0 - r['value'])
+        elif 'designed' in n:
+            out['design_wh'] = r['value'] / (1000.0 if r['unit'].lower().startswith('m') else 1.0)
+        elif 'full' in n:
+            out['full_wh'] = r['value'] / (1000.0 if r['unit'].lower().startswith('m') else 1.0)
+        elif 'remaining capacity' in n:
+            out['now_wh'] = r['value'] / (1000.0 if r['unit'].lower().startswith('m') else 1.0)
+    return out or None
+
+
+def _battery_extra():
+    lhm = _battery_lhm()
+    extra = _bg('batx', 8.0, _battery_windows if IS_WIN else _battery_linux) or {}
+    merged = dict(extra)
+    if lhm:
+        merged.update({k: v for k, v in lhm.items() if v is not None})
+    return merged
+
+
+def _battery():
+    b = psutil.sensors_battery() if hasattr(psutil, 'sensors_battery') else None
+    if not b:
+        return None
+    ex = _battery_extra()
+    plugged = bool(b.power_plugged)
+    full = b.percent >= 99.5
+    if ex.get('charging') or (plugged and not full and not ex.get('discharging')):
+        state = 'charging'
+    elif plugged and full:
+        state = 'full'
+    elif plugged:
+        state = 'plugged'
+    else:
+        state = 'discharging'
+    secs = b.secsleft if (b.secsleft and b.secsleft > 0) else None
+    rate = ex.get('rate_w')
+    if rate and state == 'discharging' and ex.get('now_wh'):
+        secs = secs or int(ex['now_wh'] / rate * 3600)
+    if rate and state == 'charging' and ex.get('now_wh') and ex.get('full_wh') and ex['full_wh'] > ex['now_wh']:
+        secs = int((ex['full_wh'] - ex['now_wh']) / rate * 3600)
+    return {'percent': b.percent, 'plugged': plugged, 'state': state, 'secs_left': secs, 'rate_w': rate,
+            'health': ex.get('health'), 'cycles': ex.get('cycles'), 'voltage': ex.get('voltage'),
+            'now_wh': ex.get('now_wh'), 'full_wh': ex.get('full_wh'), 'design_wh': ex.get('design_wh')}
+
+
+def _power_plan():
+    def read():
+        if IS_WIN:
+            out = subprocess.run(['powercfg', '/getactivescheme'], capture_output=True, text=True, timeout=5, creationflags=NO_WINDOW)
+            m = re.search(r'\(([^)]+)\)\s*$', out.stdout.strip())
+            return m.group(1) if m else None
+        out = subprocess.run(['powerprofilesctl', 'get'], capture_output=True, text=True, timeout=3)
+        return out.stdout.strip() or None
+    return _bg('plan', 60.0, read)
+
+
+def _power(sensors, gpu, battery):
+    cpu_w = sensors.get('cpu_power')
+    gpu_w = None
+    for g in gpu.get('items') or []:
+        if g.get('power') is not None:
+            gpu_w = (gpu_w or 0) + g['power']
+    if gpu_w is None:                                           # LibreHardwareMonitor can report it too
+        for p in sensors.get('power') or []:
+            if re.search(r'nvidia|radeon|geforce|quadro|gpu', p['hardware'], re.I):
+                gpu_w = (gpu_w or 0) + p['value']
+    system_w = battery['rate_w'] if battery and battery['state'] == 'discharging' and battery.get('rate_w') else None
+    charge_w = battery['rate_w'] if battery and battery['state'] == 'charging' and battery.get('rate_w') else None
+    measured = (cpu_w or 0) + (gpu_w or 0) if (cpu_w is not None or gpu_w is not None) else None
+    return {'cpu_w': cpu_w, 'gpu_w': gpu_w, 'system_w': system_w, 'charge_w': charge_w, 'measured_w': measured,
+            'plan': _power_plan(), 'rate_per_kwh': float(getattr(settings, 'SYSMON_RATE_PER_KWH', 8)),
+            'currency': getattr(settings, 'SYSMON_CURRENCY', '₹')}
+
+
 # ------------------------------------------------------------------ alerts
 def _alerts(s):
     t, out = THRESHOLDS, []
@@ -364,6 +561,8 @@ def _alerts(s):
     b = s['battery']
     if b and not b['plugged'] and b['percent'] is not None and b['percent'] <= t['battery']:
         add('warn', f"Battery is {b['percent']:.0f}% and not charging - the server may switch off")
+    if b and b.get('health') is not None and b['health'] < t.get('battery_health', 60):
+        add('warn', f"Battery health is {b['health']:.0f}% of its original capacity - consider replacing it")
     return out
 
 
@@ -387,20 +586,19 @@ def snapshot(heavy=False):
         dio = {'read': d.read_bytes, 'write': d.write_bytes} if d else None
     except Exception:
         pass
-    battery = None
     try:
-        b = psutil.sensors_battery()
-        if b:
-            battery = {'percent': b.percent, 'plugged': bool(b.power_plugged), 'secs_left': b.secsleft if b.secsleft and b.secsleft > 0 else None}
+        battery = _battery()
     except Exception:
-        pass
+        battery = None
+    sensors = _sensors()
+    gpu = _cached('gpu', 0.9, _gpus)
     snap = {'ok': True, 'ts': time.time(),
             'cpu': {'percent': total, 'per_core': per, 'freq': freq, 'load': None},
             'ram': {'total': vm.total, 'used': vm.total - vm.available, 'available': vm.available, 'percent': vm.percent},
             'swap': {'total': sw.total, 'used': sw.used, 'percent': sw.percent},
-            'gpu': _cached('gpu', 0.9, _gpus), 'sensors': _sensors(), 'drives': _drives(),
+            'gpu': gpu, 'sensors': sensors, 'drives': _drives(),
             'net': {'sent': net.bytes_sent, 'recv': net.bytes_recv, 'errors': net.errin + net.errout, 'drops': net.dropin + net.dropout},
-            'disk_io': dio, 'battery': battery, 'thresholds': THRESHOLDS}
+            'disk_io': dio, 'battery': battery, 'power': _power(sensors, gpu, battery), 'thresholds': THRESHOLDS}
     if hasattr(os, 'getloadavg'):
         try:
             snap['cpu']['load'] = os.getloadavg()
