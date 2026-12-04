@@ -152,3 +152,13 @@ LOGOUT_REDIRECT_URL = 'login'
 POS_MAX_CASHIER_DISCOUNT = 10        # default cashier discount cap in %
 POS_RESELLER_MARKUP_PERCENT = 10     # reseller price when none is set = wholesale + this %
 ADMIN_HOME_URL_NAME = 'dashboard'    # url name admins land on
+
+# Local machine telemetry shown only in the Master admin System tab.
+SYSMON_LHM_URL = 'http://127.0.0.1:8085/data.json'
+SYSMON_THRESHOLDS = {
+    'cpu': 85,
+    'ram': 85,
+    'cpu_temp': 85,
+    'gpu_temp': 80,
+    'disk_free_gb': 20,
+}

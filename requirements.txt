@@ -5,3 +5,4 @@ polars
 qrcode[pil]
 pypdf>=6,<7
 reportlab>=4.4,<5
+psutil>=6,<8

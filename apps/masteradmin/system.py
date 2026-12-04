@@ -81,9 +81,10 @@ def _hardware_sensors():
                     })
             children = node.get('Children', [])
             if isinstance(children, dict):
-                children = children.values()
-            for child in children if isinstance(children, (list, tuple, type({}.values())) ) else ():
-                visit(child, path)
+                children = list(children.values())
+            if isinstance(children, list):
+                for child in children:
+                    visit(child, path)
         elif isinstance(node, list):
             for child in node:
                 visit(child, parents)
