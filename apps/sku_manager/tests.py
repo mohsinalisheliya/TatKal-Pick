@@ -658,6 +658,7 @@ class ProductDetailTests(TestCase):
 		response = self.client.post(
 			reverse('add_product_comment', args=[self.item.pk]),
 			{'comment': 'Check this variant before dispatch.'},
+			follow=True,
 		)
 
 		self.assertRedirects(response, self.url)
