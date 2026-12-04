@@ -122,6 +122,47 @@
     </div>
   </section>
 
+  <section class="rounded-3xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800/80 p-6 shadow-sm space-y-4">
+    <h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-white">
+      <i class="fa-solid fa-comments text-violet-500"></i> Comments
+      <span class="rounded-md bg-slate-100 dark:bg-slate-900 px-2 py-0.5 text-[10px] font-mono text-slate-500">{{ comments|length }}</span>
+    </h2>
+
+    <form method="POST" action="{% url 'add_product_comment' item.pk %}" class="space-y-3">
+      {% csrf_token %}
+      <label for="product-comment" class="sr-only">Add a comment</label>
+      <textarea id="product-comment" name="comment" rows="3" maxlength="2000" required
+        placeholder="Add a comment about this product..."
+        class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 resize-y"></textarea>
+      <div class="flex justify-end">
+        <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold px-4 py-2 text-xs transition shadow-sm">
+          <i class="fa-solid fa-plus"></i> Add Comment
+        </button>
+      </div>
+    </form>
+
+    <div class="space-y-3">
+      {% for comment in comments %}
+        <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-4 py-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-violet-500/10 text-violet-600">
+                <i class="fa-solid fa-user"></i>
+              </span>
+              {{ comment.author.get_full_name|default:comment.author.username }}
+            </div>
+            <time class="text-[10px] text-slate-400">{{ comment.created_at|date:"d M Y, H:i" }}</time>
+          </div>
+          <p class="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-300">{{ comment.text }}</p>
+        </article>
+      {% empty %}
+        <p class="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
+          <i class="fa-regular fa-comment-dots text-xl block mb-2"></i>No comments yet.
+        </p>
+      {% endfor %}
+    </div>
+  </section>
+
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
     <div class="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800/80 p-4">
       <div class="flex items-center gap-3">
