@@ -497,6 +497,21 @@ def _safe_reverse(name, *args):
 
 
 @login_required(login_url='login')
+def add_product_comment(request, pk):
+    item = get_object_or_404(JewelrySKU, pk=pk)
+    if request.method != 'POST':
+        return redirect('product_detail', pk=item.pk)
+
+    text = (request.POST.get('comment') or '').strip()
+    if not text:
+        messages.error(request, 'Comment cannot be empty.')
+    else:
+        item.comments.create(author=request.user, text=text)
+        messages.success(request, 'Comment added.')
+    return redirect('product_detail', pk=item.pk)
+
+
+@login_required(login_url='login')
 def product_detail(request, pk):
     item = get_object_or_404(JewelrySKU.objects.select_related('storage_box'), pk=pk)
     item.sync_stock_from_batches()
@@ -578,6 +593,7 @@ def product_detail(request, pk):
         'item': item,
         'threshold': threshold,
         'batches': batches,
+        'comments': item.comments.select_related('author'),
         'sellable_units': sellable_units,
         'held_units': held_units,
         'cost_value': cost_value,
