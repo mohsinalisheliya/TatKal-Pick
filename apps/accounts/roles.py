@@ -18,20 +18,13 @@ LEGACY_TIERS = {'reseller': 'reselling'}
 DEFAULT_CASHIER_DISCOUNT = getattr(settings, 'POS_MAX_CASHIER_DISCOUNT', 10)
 
 # What a Dispatch user may open. Everything else in the admin app is for Admin only.
-# (url names from sku_manager/urls.py - edit these lists for shared order workflow pages)
+# (url names from sku_manager/urls.py)
 OPERATOR_URL_NAMES = {
     'sku_scanner', 'scan_dispatch',
     'pdf_order_scan', 'pdf_order_history', 'pdf_order_export', 'pdf_order_batch',
     'pdf_order_scan_file', 'pdf_order_stamped_file', 'pdf_order_review',
     'order_cancellation',
 }
-ADMIN_SHARED_URL_NAMES = {
-    'scan_dispatch', 'pdf_order_scan', 'pdf_order_history', 'pdf_order_export', 'pdf_order_batch',
-    'pdf_order_scan_file', 'pdf_order_stamped_file', 'pdf_order_review',
-    'order_cancellation',
-}
-
-
 def get_profile(user):
     if not getattr(user, 'is_authenticated', False):
         return None
