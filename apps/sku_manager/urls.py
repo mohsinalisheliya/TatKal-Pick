@@ -21,6 +21,7 @@ urlpatterns = [
     path('inventory/legacy/', views.inventory_list, name='sku_inventory'), # Fixed duplicate path
     path('inventory/threshold/', views.update_universal_threshold, name='update_universal_threshold'),
     path('inventory/product/<int:pk>/', views.product_detail, name='product_detail'),
+    path('inventory/product/<int:pk>/comments/add/', views.add_product_comment, name='add_product_comment'),
 
     # Stock Management
     path('inventory/stock/add/<int:pk>/', views.stock_action, name='stock_action_add'),

@@ -124,6 +124,24 @@ class JewelrySKU(models.Model):
     def __str__(self):
         return f"{self.sku} ({self.name})"
 
+
+class ProductComment(models.Model):
+    sku = models.ForeignKey(JewelrySKU, on_delete=models.CASCADE, related_name='comments')
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='product_comments',
+    )
+    text = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.author}: {self.text[:50]}"
+
+
 class PackagingMaterial(models.Model):
     TYPE_CHOICES = [
         ('box',   'Packaging Box'),
