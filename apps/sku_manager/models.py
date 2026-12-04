@@ -2,6 +2,7 @@
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.conf import settings
 from datetime import timedelta
 import re
 
