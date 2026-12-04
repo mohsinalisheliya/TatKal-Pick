@@ -6,7 +6,6 @@ from django.urls import Resolver404, resolve, reverse
 from .audit import log
 from .roles import (
     ADMIN,
-    ADMIN_SHARED_URL_NAMES,
     CASHIER,
     MASTER,
     OPERATOR,
