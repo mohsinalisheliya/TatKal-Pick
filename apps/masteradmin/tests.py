@@ -23,6 +23,8 @@ class SystemMonitorTests(TestCase):
         response = self.client.get(reverse('master_system'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'System monitor')
+        self.assertContains(response, 'href="/master/system/"')
+        self.assertContains(response, 'fa-microchip')
 
         self.client.force_login(self.admin)
         response = self.client.get(reverse('master_system'))
