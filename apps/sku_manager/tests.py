@@ -433,6 +433,13 @@ class DashboardDateFilterTests(TestCase):
 		self.client.force_login(user)
 		self.url = reverse('dashboard')
 
+	def test_dashboard_includes_date_and_time_display(self):
+		response = self.client.get(self.url)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'id="dashboard-date"')
+		self.assertContains(response, 'id="dashboard-time"')
+
 	def test_preset_date_ranges_are_available_and_selectable(self):
 		today = timezone.localdate()
 		expected_days = {'today': 1, '3d': 3, '7d': 7, '30d': 30}
