@@ -30,7 +30,7 @@ class SystemMonitorTests(TestCase):
         response = self.client.get(reverse('master_system'))
         self.assertEqual(response.status_code, 302)
 
-    @patch('masteradmin.sysviews.collect_system_snapshot')
+    @patch('masteradmin.sysviews.system.snapshot')
     def test_monitor_endpoint_and_report_return_snapshot(self, collect_snapshot):
         snapshot = {'cpu': {'percent': 14.2}, 'alerts': []}
         collect_snapshot.return_value = snapshot
