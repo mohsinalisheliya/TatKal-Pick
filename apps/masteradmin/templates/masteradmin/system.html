@@ -1,216 +1,324 @@
 {% extends "masteradmin/base.html" %}
 {% block title %}System monitor{% endblock %}
 {% block body %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
   <div>
     <h1 class="text-2xl font-black tracking-tight">System monitor</h1>
-    <p class="mt-1 text-xs text-slate-500">Live server and hardware health. Updates every 5 seconds.</p>
+    <p class="text-xs text-slate-500 mt-0.5"><span id="sm-host">This computer</span> &middot; up <span id="sm-uptime" class="mono">-</span> &middot; live CPU, memory, GPU, storage and temperature.</p>
   </div>
-  <div class="flex items-center gap-2">
-    <span id="monitor-status" class="text-[11px] text-slate-500">Connecting…</span>
-    <a href="{% url 'master_system_report' %}" class="inline-flex items-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs font-bold text-white">
-      <i class="fa-solid fa-file-arrow-down"></i> Report
-    </a>
+  <div class="flex flex-wrap items-center gap-2">
+    <span id="sm-status" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><span id="sm-dot" class="w-2 h-2 rounded-full bg-slate-400"></span><span id="sm-status-text">Connecting...</span></span>
+    <label class="sr-only" for="sm-interval">Refresh every</label>
+    <select id="sm-interval" class="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <option value="1000">Every 1 s</option><option value="2000" selected>Every 2 s</option><option value="5000">Every 5 s</option><option value="10000">Every 10 s</option>
+    </select>
+    <button id="sm-pause" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-violet-500"><i class="fa-solid fa-pause"></i> <span>Pause</span></button>
+    <a href="{% url 'master_system_report' %}" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white"><i class="fa-solid fa-download"></i> Report</a>
   </div>
 </div>
 
-<div id="monitor-error" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300" role="alert"></div>
-<section id="monitor-alerts" class="grid gap-2"></section>
+{% if not has_psutil %}
+<div class="rounded-2xl border border-amber-400/50 bg-amber-500/10 p-5 text-sm">
+  <div class="font-black mb-1"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> One package is missing</div>
+  Open Git Bash in your project folder and run: <code class="mono px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">pip install psutil</code>, then restart the server and refresh this page.
+</div>
+{% else %}
 
-<section class="grid grid-cols-2 xl:grid-cols-4 gap-3">
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-microchip text-violet-500 mr-1"></i> CPU</div>
-    <div id="cpu-value" class="mt-1 text-2xl font-black">—</div>
-    <div id="cpu-detail" class="mt-1 text-[11px] text-slate-500">—</div>
-  </article>
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-memory text-sky-500 mr-1"></i> Memory</div>
-    <div id="memory-value" class="mt-1 text-2xl font-black">—</div>
-    <div id="memory-detail" class="mt-1 text-[11px] text-slate-500">—</div>
-  </article>
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-clock text-emerald-500 mr-1"></i> Uptime</div>
-    <div id="uptime-value" class="mt-1 text-2xl font-black">—</div>
-    <div id="boot-time" class="mt-1 text-[11px] text-slate-500">—</div>
-  </article>
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-server text-amber-500 mr-1"></i> Server</div>
-    <div id="host-name" class="mt-1 truncate text-base font-black">—</div>
-    <div id="host-platform" class="mt-1 truncate text-[11px] text-slate-500">—</div>
-  </article>
+<div id="sm-alerts" class="space-y-2 hidden"></div>
+
+<!-- ======== TILES ======== -->
+<section class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-microchip text-violet-500"></i> CPU</div>
+    <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-cpu" cx="32" cy="32" r="26" class="sm-ring"/></svg>
+    <div class="min-w-0"><div id="t-cpu" class="text-2xl font-black mono leading-none">-</div><div id="s-cpu" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-memory text-emerald-500"></i> Memory</div>
+    <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-ram" cx="32" cy="32" r="26" class="sm-ring"/></svg>
+    <div class="min-w-0"><div id="t-ram" class="text-2xl font-black mono leading-none">-</div><div id="s-ram" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-display text-amber-500"></i> GPU</div>
+    <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-gpu" cx="32" cy="32" r="26" class="sm-ring"/></svg>
+    <div class="min-w-0"><div id="t-gpu" class="text-2xl font-black mono leading-none">-</div><div id="s-gpu" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-temperature-half text-rose-500"></i> Temperature</div>
+    <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-temp" cx="32" cy="32" r="26" class="sm-ring"/></svg>
+    <div class="min-w-0"><div id="t-temp" class="text-2xl font-black mono leading-none">-</div><div id="s-temp" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-hard-drive text-sky-500"></i> Storage</div>
+    <div class="flex items-center gap-3 mt-2"><svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90 shrink-0"><circle cx="32" cy="32" r="26" class="sm-ring-bg"/><circle id="g-disk" cx="32" cy="32" r="26" class="sm-ring"/></svg>
+    <div class="min-w-0"><div id="t-disk" class="text-2xl font-black mono leading-none">-</div><div id="s-disk" class="text-[10px] text-slate-400 mt-1 leading-snug">&nbsp;</div></div></div></div>
+  <div class="sm-card sm-tile"><div class="sm-k"><i class="fa-solid fa-network-wired text-teal-500"></i> Network</div>
+    <div class="mt-3 space-y-1.5"><div class="flex items-center gap-2 text-sm"><i class="fa-solid fa-arrow-down text-emerald-500 w-4"></i><span id="t-down" class="font-black mono">-</span></div>
+    <div class="flex items-center gap-2 text-sm"><i class="fa-solid fa-arrow-up text-sky-500 w-4"></i><span id="t-up" class="font-black mono">-</span></div></div>
+    <div id="s-net" class="text-[10px] text-slate-400 mt-1.5">&nbsp;</div></div>
 </section>
 
-<section class="grid lg:grid-cols-2 gap-3">
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <h2 class="font-black text-sm"><i class="fa-solid fa-hard-drive text-sky-500 mr-1"></i> Storage</h2>
-    <div id="disk-list" class="mt-3 space-y-3"></div>
-  </article>
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <h2 class="font-black text-sm"><i class="fa-solid fa-network-wired text-emerald-500 mr-1"></i> Network &amp; disk activity</h2>
-    <div id="network-data" class="mt-3 text-xs text-slate-600 dark:text-slate-300">—</div>
-    <div id="disk-io-data" class="mt-2 text-xs text-slate-500">—</div>
-  </article>
-</section>
-
-<section class="grid lg:grid-cols-2 gap-3">
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <h2 class="font-black text-sm"><i class="fa-solid fa-gauge-high text-rose-500 mr-1"></i> GPU</h2>
-    <div id="gpu-list" class="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-300"></div>
-  </article>
-  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-    <h2 class="font-black text-sm"><i class="fa-solid fa-temperature-half text-orange-500 mr-1"></i> Sensors</h2>
-    <p class="mt-1 text-[11px] text-slate-500">For CPU temperature, fan and power readings, run LibreHardwareMonitor as Administrator with its remote web server enabled on port 8085.</p>
-    <div id="sensor-list" class="mt-3 max-h-64 space-y-1 overflow-auto text-xs"></div>
-  </article>
-</section>
-
-<section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-  <h2 class="font-black text-sm"><i class="fa-solid fa-list-ol text-violet-500 mr-1"></i> Busiest programs</h2>
-  <div class="mt-3 overflow-x-auto">
-    <table class="w-full text-left text-xs">
-      <thead class="text-[10px] uppercase text-slate-400"><tr><th class="pb-2">Program</th><th class="pb-2">PID</th><th class="pb-2 text-right">CPU</th><th class="pb-2 text-right">Memory</th></tr></thead>
-      <tbody id="process-list" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-    </table>
+<!-- ======== LIVE CHARTS ======== -->
+<section class="grid lg:grid-cols-2 gap-4">
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">CPU usage</h2><span class="text-[10px] text-slate-400 mono" id="c-cpu-note">last 2 min</span></div>
+    <div class="relative h-44"><canvas id="ch-cpu"></canvas></div>
+    <div class="mt-3"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Per core</div><div id="cores" class="flex items-end gap-[3px] h-12"></div></div>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">Memory</h2><span class="text-[10px] text-slate-400 mono" id="c-ram-note">&nbsp;</span></div>
+    <div class="relative h-44"><canvas id="ch-ram"></canvas></div>
+    <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+      <div class="sm-mini"><span>Used</span><b id="m-used">-</b></div><div class="sm-mini"><span>Free</span><b id="m-free">-</b></div><div class="sm-mini"><span>Swap / page file</span><b id="m-swap">-</b></div>
+    </div>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">GPU load &amp; memory</h2><span class="text-[10px] text-slate-400 mono truncate max-w-[60%]" id="c-gpu-note">&nbsp;</span></div>
+    <div class="relative h-44"><canvas id="ch-gpu"></canvas></div>
+    <div id="gpu-none" class="hidden text-xs text-slate-400 mt-2"></div>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">Temperatures</h2><span class="text-[10px] text-slate-400 mono" id="c-temp-note">&nbsp;</span></div>
+    <div class="relative h-44"><canvas id="ch-temp"></canvas></div>
+    <div id="temp-help" class="hidden mt-2 text-[11px] leading-relaxed rounded-xl border border-amber-400/40 bg-amber-500/10 p-3">
+      <b>CPU temperature is not available.</b> Windows does not share it with normal programs. Install the free <b>LibreHardwareMonitor</b>, run it as Administrator,
+      open <i>Options &rarr; Remote Web Server &rarr; Run</i> (port 8085) and keep it running. This page will pick it up by itself within a few seconds.
+    </div>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">Network traffic</h2><span class="text-[10px] text-slate-400 mono" id="c-net-note">&nbsp;</span></div>
+    <div class="relative h-40"><canvas id="ch-net"></canvas></div>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-2"><h2 class="sm-h">Disk activity</h2><span class="text-[10px] text-slate-400 mono" id="c-dio-note">&nbsp;</span></div>
+    <div class="relative h-40"><canvas id="ch-dio"></canvas></div>
   </div>
 </section>
 
+<!-- ======== STORAGE + GPU DETAILS ======== -->
+<section class="grid lg:grid-cols-3 gap-4">
+  <div class="sm-card p-4 lg:col-span-2">
+    <h2 class="sm-h mb-3">Storage drives</h2>
+    <div id="drives" class="space-y-3"><div class="text-xs text-slate-400">Reading drives...</div></div>
+  </div>
+  <div class="sm-card p-4">
+    <h2 class="sm-h mb-3">Graphics card</h2>
+    <div id="gpu-detail" class="text-xs text-slate-400">Reading GPU...</div>
+  </div>
+</section>
+
+<!-- ======== SENSORS + PROCESSES ======== -->
+<section class="grid lg:grid-cols-2 gap-4">
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-3"><h2 class="sm-h">Sensors</h2><span class="text-[10px] text-slate-400" id="sensor-src">&nbsp;</span></div>
+    <div class="max-h-72 overflow-auto"><table class="w-full text-xs"><thead><tr class="text-left text-[10px] uppercase tracking-wider text-slate-400"><th class="py-1.5">Sensor</th><th class="py-1.5">Part</th><th class="py-1.5 text-right">Now</th><th class="py-1.5 text-right">Max</th></tr></thead><tbody id="sensors"></tbody></table></div>
+  </div>
+  <div class="sm-card p-4">
+    <div class="flex items-center justify-between mb-3"><h2 class="sm-h">Busiest programs</h2>
+      <div class="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px] font-bold">
+        <button type="button" id="pt-cpu" class="px-3 py-1 bg-violet-600 text-white">CPU</button><button type="button" id="pt-mem" class="px-3 py-1 text-slate-500">Memory</button></div></div>
+    <div class="max-h-72 overflow-auto"><table class="w-full text-xs"><thead><tr class="text-left text-[10px] uppercase tracking-wider text-slate-400"><th class="py-1.5">Program</th><th class="py-1.5 text-right">PID</th><th class="py-1.5 text-right">CPU</th><th class="py-1.5 text-right">Memory</th></tr></thead><tbody id="procs"></tbody></table></div>
+    <div class="text-[10px] text-slate-400 mt-2" id="proc-count">&nbsp;</div>
+  </div>
+</section>
+
+<!-- ======== SYSTEM INFO ======== -->
+<section class="sm-card p-4">
+  <h2 class="sm-h mb-3">This server</h2>
+  <dl id="info" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2.5 text-xs"></dl>
+</section>
+{% endif %}
+
+<style>
+  .sm-card{background:#fff;border:1px solid rgb(226 232 240);border-radius:1.25rem}
+  .dark .sm-card{background:rgb(15 23 42);border-color:rgb(30 41 59)}
+  .sm-tile{padding:.85rem 1rem}
+  .sm-k{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgb(148 163 184);display:flex;align-items:center;gap:.4rem}
+  .sm-h{font-size:.8rem;font-weight:900}
+  .sm-ring-bg{fill:none;stroke:rgb(226 232 240);stroke-width:7}
+  .dark .sm-ring-bg{stroke:rgb(30 41 59)}
+  .sm-ring{fill:none;stroke:rgb(139 92 246);stroke-width:7;stroke-linecap:round;stroke-dasharray:163.4;stroke-dashoffset:163.4;transition:stroke-dashoffset .5s,stroke .3s}
+  .sm-mini{border-radius:.75rem;padding:.4rem;background:rgb(248 250 252);border:1px solid rgb(226 232 240)}
+  .dark .sm-mini{background:rgb(2 6 23);border-color:rgb(30 41 59)}
+  .sm-mini span{display:block;font-size:9px;font-weight:700;text-transform:uppercase;color:rgb(148 163 184)}
+  .sm-mini b{display:block;margin-top:.1rem;font-size:.75rem;font-weight:900}
+  .sm-bar{height:.5rem;border-radius:999px;background:rgb(241 245 249);overflow:hidden}
+  .dark .sm-bar{background:rgb(30 41 59)}
+  .sm-bar i{display:block;height:100%;border-radius:999px;transition:width .5s,background .3s}
+  #sm-info dt,#info dt{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgb(148 163 184)}
+  #info dd{font-weight:700;margin-top:.1rem;word-break:break-word}
+  #sensors td,#procs td{padding:.4rem 0;border-top:1px solid rgb(241 245 249)}
+  .dark #sensors td,.dark #procs td{border-top-color:rgb(30 41 59)}
+</style>
+
+{% if has_psutil %}
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-  var status = document.getElementById('monitor-status');
-  var errorBox = document.getElementById('monitor-error');
-  var dataUrl = '{% url "master_system_data" %}';
+(function () {
+  var URL_DATA = "{% url 'master_system_data' %}", MAX = 60, HEAVY_EVERY_MS = 6000;
+  var $ = function (id) { return document.getElementById(id); };
+  var OK = '#10b981', WARN = '#f59e0b', BAD = '#f43f5e', VIOLET = '#8b5cf6', SKY = '#0ea5e9', TEAL = '#14b8a6';
+  var interval = 2000, paused = false, timer = null, busy = false, prev = null, lastHeavy = 0, last = {}, procMode = 'cpu', th = {cpu:90, ram:90, disk:90, gpu:95, cpu_temp:90, gpu_temp:85};
+  try { var s = parseInt(localStorage.getItem('sysInterval'), 10); if (s) { interval = s; $('sm-interval').value = String(s); } } catch (e) {}
 
-  function setText(id, value) {
-    document.getElementById(id).textContent = value == null ? '—' : value;
-  }
-  function bytes(value) {
-    if (value == null) return '—';
-    var units = ['B', 'KB', 'MB', 'GB', 'TB'], size = value, index = 0;
-    while (size >= 1024 && index < units.length - 1) { size /= 1024; index += 1; }
-    return size.toFixed(index ? 1 : 0) + ' ' + units[index];
-  }
-  function duration(seconds) {
-    var days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600);
-    var minutes = Math.floor(seconds % 3600 / 60);
-    return days + 'd ' + hours + 'h ' + minutes + 'm';
-  }
-  function addText(parent, tag, value, className) {
-    var node = document.createElement(tag);
-    node.textContent = value;
-    if (className) node.className = className;
-    parent.appendChild(node);
-    return node;
-  }
-  function render(snapshot) {
-    var cpu = snapshot.cpu, memory = snapshot.memory, host = snapshot.host;
-    setText('cpu-value', cpu.percent.toFixed(1) + '%');
-    setText('cpu-detail', host.logical_cpus + ' logical / ' + host.physical_cpus + ' physical cores' +
-      (cpu.frequency_mhz ? ' · ' + Math.round(cpu.frequency_mhz) + ' MHz' : '') +
-      (cpu.temperature_c != null ? ' · ' + cpu.temperature_c.toFixed(1) + ' °C' : ''));
-    setText('memory-value', memory.percent.toFixed(1) + '%');
-    setText('memory-detail', bytes(memory.used_bytes) + ' used of ' + bytes(memory.total_bytes) +
-      ' · ' + bytes(memory.available_bytes) + ' available');
-    setText('uptime-value', duration(host.uptime_seconds));
-    setText('boot-time', 'Started ' + new Date(host.boot_time).toLocaleString());
-    setText('host-name', host.name);
-    setText('host-platform', host.platform + ' · Python ' + host.python);
+  // ---------- helpers
+  function bytes(n, d) { if (n == null) return '-'; var u = ['B','KB','MB','GB','TB'], i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return n.toFixed(d != null ? d : (n >= 100 || i === 0 ? 0 : 1)) + ' ' + u[i]; }
+  function rate(n) { return bytes(n, 1) + '/s'; }
+  function dur(sec) { sec = Math.floor(sec); var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return (d ? d + 'd ' : '') + (h || d ? h + 'h ' : '') + m + 'm'; }
+  function level(p, warn, bad) { return p >= bad ? BAD : (p >= warn ? WARN : OK); }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+  function gauge(id, pct, color) { var el = $(id); if (!el) return; pct = Math.max(0, Math.min(100, pct || 0)); el.style.strokeDashoffset = 163.4 * (1 - pct / 100); el.style.stroke = color; }
+  var dark = document.documentElement.classList.contains('dark');
+  var txt = dark ? '#94a3b8' : '#64748b', grid = dark ? 'rgba(148,163,184,.12)' : 'rgba(100,116,139,.15)';
 
-    var diskList = document.getElementById('disk-list');
-    diskList.replaceChildren();
-    snapshot.disks.forEach(function (disk) {
-      var row = document.createElement('div');
-      row.className = 'text-xs';
-      var line = addText(row, 'div', disk.mountpoint + ' · ' + disk.percent.toFixed(1) +
-        '% · ' + bytes(disk.free_bytes) + ' free of ' + bytes(disk.total_bytes), 'flex justify-between gap-2');
-      line.title = disk.device + ' · ' + disk.filesystem;
-      var bar = document.createElement('div');
-      bar.className = 'mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800';
-      var fill = document.createElement('div');
-      fill.className = 'h-full rounded-full bg-violet-500';
-      fill.style.width = Math.max(0, Math.min(100, disk.percent)) + '%';
-      bar.appendChild(fill); row.appendChild(bar); diskList.appendChild(row);
-    });
-    if (!snapshot.disks.length) addText(diskList, 'p', 'No mounted volumes available.', 'text-xs text-slate-500');
+  // ---------- charts
+  var labels = []; for (var i = 0; i < MAX; i++) labels.push('');
+  function blank() { return new Array(MAX).fill(null); }
+  function mk(id, sets, opts) {
+    var c = $(id); if (!c || typeof Chart === 'undefined') return null;
+    return new Chart(c, {type: 'line', data: {labels: labels.slice(), datasets: sets.map(function (s) {
+      return {label: s.label, data: blank(), borderColor: s.color, backgroundColor: s.color + '22', fill: s.fill !== false, tension: .3, pointRadius: 0, borderWidth: 2, yAxisID: s.axis || 'y'};
+    })}, options: Object.assign({responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: sets.length > 1, position: 'top', align: 'end', labels: {boxWidth: 8, usePointStyle: true, font: {size: 10}, color: txt}}},
+      scales: Object.assign({x: {display: false}, y: {min: 0, grid: {color: grid}, ticks: {font: {size: 10}, color: txt}}}, opts.scales || {})}, {})});
+  }
+  if (typeof Chart !== 'undefined') Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+  var charts = {
+    cpu: mk('ch-cpu', [{label: 'CPU %', color: VIOLET}], {scales: {y: {min: 0, max: 100, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + '%'; }}}}}),
+    ram: mk('ch-ram', [{label: 'Memory %', color: OK}, {label: 'Swap %', color: SKY, fill: false}], {scales: {y: {min: 0, max: 100, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + '%'; }}}}}),
+    gpu: mk('ch-gpu', [{label: 'GPU load %', color: WARN}, {label: 'VRAM %', color: TEAL, fill: false}], {scales: {y: {min: 0, max: 100, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + '%'; }}}}}),
+    temp: mk('ch-temp', [{label: 'CPU °C', color: BAD}, {label: 'GPU °C', color: WARN, fill: false}], {scales: {y: {min: 20, suggestedMax: 100, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return v + '°'; }}}}}),
+    net: mk('ch-net', [{label: 'Download', color: OK}, {label: 'Upload', color: SKY, fill: false}], {scales: {y: {min: 0, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return bytes(v, 0) + '/s'; }}}}}),
+    dio: mk('ch-dio', [{label: 'Read', color: VIOLET}, {label: 'Write', color: WARN, fill: false}], {scales: {y: {min: 0, grid: {color: grid}, ticks: {font: {size: 10}, color: txt, callback: function (v) { return bytes(v, 0) + '/s'; }}}}})
+  };
+  function push(ch, values) {
+    if (!ch) return;
+    ch.data.datasets.forEach(function (d, i) { d.data.push(values[i] == null ? null : values[i]); if (d.data.length > MAX) d.data.shift(); });
+    ch.update('none');
+  }
 
-    setText('network-data', 'Received ' + bytes(snapshot.network.bytes_received) +
-      ' (' + snapshot.network.packets_received + ' packets) · Sent ' +
-      bytes(snapshot.network.bytes_sent) + ' (' + snapshot.network.packets_sent + ' packets)');
-    setText('disk-io-data', snapshot.disk_io.read_bytes == null ? 'Disk I/O counters unavailable.' :
-      'Disk read ' + bytes(snapshot.disk_io.read_bytes) + ' · written ' + bytes(snapshot.disk_io.write_bytes));
-
-    var gpuList = document.getElementById('gpu-list');
-    gpuList.replaceChildren();
-    if (snapshot.gpu.devices.length) {
-      snapshot.gpu.devices.forEach(function (gpu) {
-        addText(gpuList, 'p', gpu.name + ' · ' + gpu.utilization_percent.toFixed(0) +
-          '% · ' + gpu.temperature_c.toFixed(0) + ' °C · ' +
-          bytes(gpu.memory_used_mb * 1024 * 1024) + ' / ' +
-          bytes(gpu.memory_total_mb * 1024 * 1024) + ' VRAM');
-      });
-    } else {
-      addText(gpuList, 'p', 'NVIDIA GPU telemetry unavailable. NVIDIA driver and nvidia-smi are required.');
+  // ---------- render
+  function render(d) {
+    th = Object.assign(th, d.thresholds || {});
+    var c = d.cpu, r = d.ram, g = (d.gpu.items || [])[0], se = d.sensors;
+    // CPU
+    $('t-cpu').textContent = c.percent.toFixed(0) + '%'; gauge('g-cpu', c.percent, level(c.percent, 70, th.cpu));
+    var clock = se.cpu_clock || (c.freq && c.freq.current); 
+    $('s-cpu').textContent = (clock ? (clock / 1000).toFixed(2) + ' GHz' : '') + (clock ? ' · ' : '') + c.per_core.length + ' threads' + (se.cpu_power ? ' · ' + se.cpu_power.toFixed(0) + ' W' : '');
+    // RAM
+    $('t-ram').textContent = r.percent.toFixed(0) + '%'; gauge('g-ram', r.percent, level(r.percent, 70, th.ram));
+    $('s-ram').textContent = bytes(r.used) + ' / ' + bytes(r.total);
+    // GPU
+    if (g && g.util != null) {
+      $('t-gpu').textContent = g.util.toFixed(0) + '%'; gauge('g-gpu', g.util, level(g.util, 70, th.gpu));
+      $('s-gpu').textContent = (g.temp != null ? g.temp.toFixed(0) + '°C · ' : '') + (g.mem_total ? bytes(g.mem_used * 1048576) + ' / ' + bytes(g.mem_total * 1048576) : '');
+    } else { $('t-gpu').textContent = 'n/a'; gauge('g-gpu', 0, '#94a3b8'); $('s-gpu').textContent = 'No NVIDIA GPU data'; }
+    // Temperature (CPU, else GPU)
+    var ct = se.cpu_temp, gt = g && g.temp != null ? g.temp : null, main = ct != null ? ct : gt;
+    if (main != null) { $('t-temp').textContent = main.toFixed(0) + '°C'; gauge('g-temp', main, level(main, 70, ct != null ? th.cpu_temp : th.gpu_temp)); }
+    else { $('t-temp').textContent = 'n/a'; gauge('g-temp', 0, '#94a3b8'); }
+    $('s-temp').textContent = (ct != null ? 'CPU ' + ct.toFixed(0) + '°C' : 'CPU: no sensor') + (gt != null ? ' · GPU ' + gt.toFixed(0) + '°C' : '');
+    // Storage (project drive, else first)
+    var pd = (last.info && last.info.project_drive || '').toUpperCase(), dr = d.drives.filter(function (x) { return pd && x.mount.toUpperCase().indexOf(pd) === 0; })[0] || d.drives[0];
+    if (dr) { $('t-disk').textContent = dr.percent.toFixed(0) + '%'; gauge('g-disk', dr.percent, level(dr.percent, 75, th.disk)); $('s-disk').textContent = dr.mount + ' · ' + bytes(dr.free) + ' free'; }
+    // Network + disk io rates
+    var dt = prev ? (d.ts - prev.ts) : 0, down = 0, up = 0, rd = 0, wr = 0;
+    if (prev && dt > 0) {
+      down = Math.max(0, (d.net.recv - prev.net.recv) / dt); up = Math.max(0, (d.net.sent - prev.net.sent) / dt);
+      if (d.disk_io && prev.disk_io) { rd = Math.max(0, (d.disk_io.read - prev.disk_io.read) / dt); wr = Math.max(0, (d.disk_io.write - prev.disk_io.write) / dt); }
+      $('t-down').textContent = rate(down); $('t-up').textContent = rate(up);
+      $('c-net-note').textContent = 'total ↓ ' + bytes(d.net.recv) + '  ↑ ' + bytes(d.net.sent);
+      $('c-dio-note').textContent = 'R ' + rate(rd) + '  W ' + rate(wr);
+      push(charts.net, [down, up]); push(charts.dio, [rd, wr]);
     }
-
-    var sensors = document.getElementById('sensor-list');
-    sensors.replaceChildren();
-    if (!snapshot.hardware_monitor.available) {
-      addText(sensors, 'p', 'LibreHardwareMonitor not connected: ' + snapshot.hardware_monitor.message,
-        'text-slate-500 break-words');
-    } else if (snapshot.hardware_monitor.sensors.length) {
-      snapshot.hardware_monitor.sensors.forEach(function (sensor) {
-        addText(sensors, 'p', sensor.path + ': ' + sensor.value, 'text-slate-600 dark:text-slate-300');
-      });
-    } else {
-      addText(sensors, 'p', 'No sensor readings were returned.', 'text-slate-500');
-    }
-
-    var processList = document.getElementById('process-list');
-    processList.replaceChildren();
-    snapshot.processes.forEach(function (process) {
-      var row = document.createElement('tr');
-      addText(row, 'td', process.name, 'py-2 font-bold');
-      addText(row, 'td', String(process.pid), 'py-2 font-mono text-slate-500');
-      addText(row, 'td', process.cpu_percent.toFixed(1) + '%', 'py-2 text-right');
-      addText(row, 'td', process.memory_percent.toFixed(1) + '%', 'py-2 text-right');
-      processList.appendChild(row);
-    });
-    if (!snapshot.processes.length) {
-      var empty = document.createElement('tr');
-      var cell = addText(empty, 'td', 'No process information available.', 'py-3 text-slate-500');
-      cell.colSpan = 4;
-      processList.appendChild(empty);
-    }
-
-    var alerts = document.getElementById('monitor-alerts');
-    alerts.replaceChildren();
-    snapshot.alerts.forEach(function (alert) {
-      var color = alert.level === 'critical'
-        ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
-        : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300';
-      var item = document.createElement('div');
-      item.className = 'rounded-xl border px-4 py-3 text-xs ' + color;
-      addText(item, 'strong', alert.title + ': ');
-      addText(item, 'span', alert.detail);
-      alerts.appendChild(item);
-    });
-    status.textContent = 'Updated ' + new Date(snapshot.timestamp).toLocaleTimeString();
-    errorBox.classList.add('hidden');
+    $('s-net').textContent = d.net.errors || d.net.drops ? d.net.errors + ' errors · ' + d.net.drops + ' dropped' : 'no errors';
+    // charts
+    push(charts.cpu, [c.percent]); push(charts.ram, [r.percent, d.swap.total ? d.swap.percent : null]);
+    push(charts.gpu, [g ? g.util : null, g && g.mem_total ? g.mem_used / g.mem_total * 100 : null]); push(charts.temp, [ct, gt]);
+    $('c-ram-note').textContent = bytes(r.used) + ' of ' + bytes(r.total);
+    $('m-used').textContent = bytes(r.used); $('m-free').textContent = bytes(r.available);
+    $('m-swap').textContent = d.swap.total ? bytes(d.swap.used) + ' / ' + bytes(d.swap.total) : 'none';
+    $('c-gpu-note').textContent = g ? g.name : '';
+    $('c-temp-note').textContent = se.source || 'no sensor';
+    $('temp-help').classList.toggle('hidden', ct != null);
+    var gn = $('gpu-none'); if (!d.gpu.available) { gn.textContent = d.gpu.reason; gn.classList.remove('hidden'); } else gn.classList.add('hidden');
+    // per core bars
+    var cores = $('cores'); if (cores.children.length !== c.per_core.length) { cores.innerHTML = ''; c.per_core.forEach(function () { var b = document.createElement('div'); b.className = 'flex-1 max-w-[2.25rem] rounded-sm min-h-[2px]'; b.style.transition = 'height .4s,background .3s'; cores.appendChild(b); }); }
+    c.per_core.forEach(function (p, i) { var b = cores.children[i]; b.style.height = Math.max(4, p) + '%'; b.style.background = level(p, 70, 90) === OK ? VIOLET : level(p, 70, 90); b.title = 'Thread ' + (i + 1) + ': ' + p.toFixed(0) + '%'; });
+    // drives
+    $('drives').innerHTML = d.drives.length ? d.drives.map(function (x) {
+      var col = level(x.percent, 75, th.disk);
+      return '<div><div class="flex items-center justify-between text-xs mb-1"><span class="font-bold"><i class="fa-solid ' + (x.removable ? 'fa-usb' : 'fa-hard-drive') + ' text-slate-400 mr-1.5"></i>' + esc(x.mount) + ' <span class="font-normal text-slate-400">' + esc(x.fs) + (x.removable ? ' · removable' : '') + '</span></span><span class="mono text-slate-500">' + bytes(x.used) + ' / ' + bytes(x.total) + ' · ' + bytes(x.free) + ' free</span></div><div class="sm-bar"><i style="width:' + x.percent + '%;background:' + col + '"></i></div></div>';
+    }).join('') : '<div class="text-xs text-slate-400">No drives found.</div>';
+    // GPU details
+    $('gpu-detail').innerHTML = (d.gpu.items || []).length ? d.gpu.items.map(function (x) {
+      var vp = x.mem_total ? x.mem_used / x.mem_total * 100 : 0;
+      function row(k, v) { return v == null || v === '' ? '' : '<div class="flex justify-between py-1 border-t border-slate-100 dark:border-slate-800"><dt class="text-slate-400">' + k + '</dt><dd class="font-bold mono">' + v + '</dd></div>'; }
+      return '<div class="text-sm font-black mb-2">' + esc(x.name) + '</div>' +
+        (x.mem_total ? '<div class="flex justify-between text-[11px] mb-1"><span class="text-slate-400">VRAM</span><span class="mono font-bold">' + bytes(x.mem_used * 1048576) + ' / ' + bytes(x.mem_total * 1048576) + '</span></div><div class="sm-bar mb-2"><i style="width:' + vp + '%;background:' + level(vp, 75, 92) + '"></i></div>' : '') +
+        '<dl class="text-xs">' + row('Load', x.util != null ? x.util.toFixed(0) + '%' : null) + row('Temperature', x.temp != null ? x.temp.toFixed(0) + ' °C' : null) +
+        row('Power', x.power != null ? x.power.toFixed(0) + (x.power_limit ? ' / ' + x.power_limit.toFixed(0) : '') + ' W' : null) + row('Fan', x.fan != null ? x.fan.toFixed(0) + '%' : null) +
+        row('Core clock', x.clock != null ? x.clock.toFixed(0) + (x.clock_max ? ' / ' + x.clock_max.toFixed(0) : '') + ' MHz' : null) + row('Driver', esc(x.driver)) + '</dl>';
+    }).join('') : '<div class="text-xs text-slate-400">' + esc(d.gpu.reason || 'No GPU data.') + '</div>';
+    // sensors
+    var rows = [].concat(se.temps, se.fans, se.power).slice(0, 80);
+    $('sensor-src').textContent = se.source ? 'via ' + se.source : '';
+    $('sensors').innerHTML = rows.length ? rows.map(function (x) {
+      var hot = x.unit.indexOf('°') === 0 && x.value >= 85;
+      return '<tr><td class="font-semibold">' + esc(x.name) + '</td><td class="text-slate-400 truncate max-w-[9rem]">' + esc(x.hardware) + '</td><td class="text-right mono font-bold ' + (hot ? 'text-rose-500' : '') + '">' + x.value.toFixed(x.unit === 'RPM' ? 0 : 1) + ' ' + esc(x.unit) + '</td><td class="text-right mono text-slate-400">' + (x.max != null ? x.max.toFixed(x.unit === 'RPM' ? 0 : 1) : '-') + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="py-6 text-center text-slate-400">No sensors reported. See the Temperatures box for the one-time setup.</td></tr>';
+    // alerts
+    var al = $('sm-alerts'); if (d.alerts.length) {
+      al.classList.remove('hidden');
+      al.innerHTML = d.alerts.map(function (a) { return '<div class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold border ' + (a.level === 'crit' ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300') + '"><i class="fa-solid fa-triangle-exclamation"></i>' + esc(a.text) + '</div>'; }).join('');
+    } else { al.classList.add('hidden'); al.innerHTML = ''; }
+    // battery in info built below
   }
-  function refresh() {
-    fetch(dataUrl, {headers: {'Accept': 'application/json'}})
-      .then(function (response) {
-        if (!response.ok) throw new Error('Monitor request failed (' + response.status + ').');
-        return response.json();
+
+  function renderHeavy(d) {
+    if (d.processes) { last.procs = d.processes; drawProcs(); }
+    if (d.info) {
+      last.info = d.info; var i = d.info, b = d.battery;
+      $('sm-host').textContent = i.host; $('sm-uptime').textContent = dur(i.uptime);
+      function it(k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
+      var ips = (i.ips || []).map(function (x) { return esc(x.ip) + ' <span class="text-slate-400 font-normal">(' + esc(x.iface) + ')</span>'; }).join('<br>') || '-';
+      var bk = i.backup ? '<span style="color:' + (i.backup.level === 'ok' ? OK : (i.backup.level === 'warn' ? WARN : '#94a3b8')) + '">●</span> ' + esc(i.backup.text) : '-';
+      $('info').innerHTML = it('Computer', esc(i.host)) + it('Operating system', esc(i.os)) + it('Processor', esc(i.cpu_name) + '<br><span class="text-slate-400 font-normal">' + i.cores_physical + ' cores · ' + i.cores_logical + ' threads</span>') +
+        it('Computer on for', dur(i.uptime)) + it('Tatkal Pick running for', dur(i.app_uptime) + ' <span class="text-slate-400 font-normal">(' + bytes(i.app_mem) + ', ' + i.app_threads + ' threads)</span>') +
+        it('Open it from other devices', ips + '<br><span class="text-slate-400 font-normal">http://IP:8000</span>') +
+        it('Python / Django', esc(i.python) + ' / ' + esc(i.django)) +
+        it('Database', esc(i.db.engine) + (i.db.size != null ? ' · ' + bytes(i.db.size) : '')) + it('Uploaded images (media)', i.media_size != null ? bytes(i.media_size) : '-') +
+        it('Last backup', bk) + it('People active (30 min)', i.active_users != null ? i.active_users : '-') +
+        it('Battery', b ? b.percent.toFixed(0) + '% ' + (b.plugged ? '(plugged in)' : '(on battery' + (b.secs_left ? ', ' + dur(b.secs_left) + ' left' : '') + ')') : 'no battery') +
+        it('Debug mode', i.debug ? '<span class="text-amber-500">ON - turn off before real use</span>' : 'off') + it('Time zone', esc(i.tz));
+    }
+  }
+  function drawProcs() {
+    var p = last.procs; if (!p) return;
+    var list = procMode === 'cpu' ? p.by_cpu : p.by_mem;
+    $('procs').innerHTML = list.map(function (x) { return '<tr><td class="font-semibold truncate max-w-[12rem]">' + esc(x.name) + '</td><td class="text-right mono text-slate-400">' + x.pid + '</td><td class="text-right mono font-bold">' + x.cpu.toFixed(1) + '%</td><td class="text-right mono font-bold">' + bytes(x.mem) + '</td></tr>'; }).join('');
+    $('proc-count').textContent = p.count + ' programs running';
+    $('pt-cpu').className = 'px-3 py-1 ' + (procMode === 'cpu' ? 'bg-violet-600 text-white' : 'text-slate-500'); $('pt-mem').className = 'px-3 py-1 ' + (procMode === 'mem' ? 'bg-violet-600 text-white' : 'text-slate-500');
+  }
+  $('pt-cpu').onclick = function () { procMode = 'cpu'; drawProcs(); };
+  $('pt-mem').onclick = function () { procMode = 'mem'; drawProcs(); };
+
+  // ---------- polling
+  function status(kind, text) { $('sm-dot').className = 'w-2 h-2 rounded-full ' + (kind === 'ok' ? 'bg-emerald-500 animate-pulse' : kind === 'pause' ? 'bg-amber-500' : 'bg-rose-500'); $('sm-status-text').textContent = text; }
+  function poll() {
+    if (busy || paused) return;
+    busy = true;
+    var heavy = Date.now() - lastHeavy > HEAVY_EVERY_MS, ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 9000);
+    fetch(URL_DATA + '?heavy=' + (heavy ? 1 : 0), {signal: ctl.signal, credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { if (r.redirected || !(r.headers.get('content-type') || '').includes('json')) throw new Error('login'); return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { status('bad', d.error || 'Error'); return; }
+        last.d = d; render(d); if (heavy) { lastHeavy = Date.now(); renderHeavy(d); } prev = d; status('ok', 'Live · ' + new Date().toLocaleTimeString());
       })
-      .then(render)
-      .catch(function (error) {
-        status.textContent = 'Update failed';
-        errorBox.textContent = error.message || 'System monitor could not be updated.';
-        errorBox.classList.remove('hidden');
-      });
+      .catch(function (e) { status('bad', e.message === 'login' ? 'Signed out - refresh the page' : 'Server not responding'); })
+      .finally(function () { clearTimeout(to); busy = false; schedule(); });
   }
-  refresh();
-  window.setInterval(refresh, 5000);
-});
+  function schedule() { clearTimeout(timer); if (!paused && !document.hidden) timer = setTimeout(poll, interval); }
+  $('sm-interval').onchange = function () { interval = parseInt(this.value, 10); try { localStorage.setItem('sysInterval', interval); } catch (e) {} schedule(); };
+  $('sm-pause').onclick = function () {
+    paused = !paused; this.querySelector('span').textContent = paused ? 'Resume' : 'Pause'; this.querySelector('i').className = 'fa-solid ' + (paused ? 'fa-play' : 'fa-pause');
+    if (paused) status('pause', 'Paused'); else { poll(); }
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !paused) { prev = null; poll(); } });
+  poll();
+})();
 </script>
+{% endif %}
 {% endblock %}
