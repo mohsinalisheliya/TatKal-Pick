@@ -119,6 +119,8 @@ class SeparationTests(Base):
         self.assertIn('Suppliers', html); self.assertIn('Import', html)
         self.assertNotIn('Fast Scanner', html); self.assertNotIn('PDF Order Scan', html)
         self.assertNotIn('System Settings', html); self.assertNotIn('Master Admin', html)
+        dashboard = self.client.get('/').content.decode()
+        self.assertNotIn('Scan Orders', dashboard)
         self.client.force_login(self.dina)
         html = self.client.get('/desk/').content.decode()
         self.assertIn('Fast Scanner', html); self.assertIn('RTO & Cancellations', html)
