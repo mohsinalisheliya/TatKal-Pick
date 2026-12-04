@@ -1,0 +1,216 @@
+{% extends "masteradmin/base.html" %}
+{% block title %}System monitor{% endblock %}
+{% block body %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-black tracking-tight">System monitor</h1>
+    <p class="mt-1 text-xs text-slate-500">Live server and hardware health. Updates every 5 seconds.</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <span id="monitor-status" class="text-[11px] text-slate-500">Connecting…</span>
+    <a href="{% url 'master_system_report' %}" class="inline-flex items-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs font-bold text-white">
+      <i class="fa-solid fa-file-arrow-down"></i> Report
+    </a>
+  </div>
+</div>
+
+<div id="monitor-error" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300" role="alert"></div>
+<section id="monitor-alerts" class="grid gap-2"></section>
+
+<section class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-microchip text-violet-500 mr-1"></i> CPU</div>
+    <div id="cpu-value" class="mt-1 text-2xl font-black">—</div>
+    <div id="cpu-detail" class="mt-1 text-[11px] text-slate-500">—</div>
+  </article>
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-memory text-sky-500 mr-1"></i> Memory</div>
+    <div id="memory-value" class="mt-1 text-2xl font-black">—</div>
+    <div id="memory-detail" class="mt-1 text-[11px] text-slate-500">—</div>
+  </article>
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-clock text-emerald-500 mr-1"></i> Uptime</div>
+    <div id="uptime-value" class="mt-1 text-2xl font-black">—</div>
+    <div id="boot-time" class="mt-1 text-[11px] text-slate-500">—</div>
+  </article>
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><i class="fa-solid fa-server text-amber-500 mr-1"></i> Server</div>
+    <div id="host-name" class="mt-1 truncate text-base font-black">—</div>
+    <div id="host-platform" class="mt-1 truncate text-[11px] text-slate-500">—</div>
+  </article>
+</section>
+
+<section class="grid lg:grid-cols-2 gap-3">
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <h2 class="font-black text-sm"><i class="fa-solid fa-hard-drive text-sky-500 mr-1"></i> Storage</h2>
+    <div id="disk-list" class="mt-3 space-y-3"></div>
+  </article>
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <h2 class="font-black text-sm"><i class="fa-solid fa-network-wired text-emerald-500 mr-1"></i> Network &amp; disk activity</h2>
+    <div id="network-data" class="mt-3 text-xs text-slate-600 dark:text-slate-300">—</div>
+    <div id="disk-io-data" class="mt-2 text-xs text-slate-500">—</div>
+  </article>
+</section>
+
+<section class="grid lg:grid-cols-2 gap-3">
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <h2 class="font-black text-sm"><i class="fa-solid fa-gauge-high text-rose-500 mr-1"></i> GPU</h2>
+    <div id="gpu-list" class="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-300"></div>
+  </article>
+  <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+    <h2 class="font-black text-sm"><i class="fa-solid fa-temperature-half text-orange-500 mr-1"></i> Sensors</h2>
+    <p class="mt-1 text-[11px] text-slate-500">For CPU temperature, fan and power readings, run LibreHardwareMonitor as Administrator with its remote web server enabled on port 8085.</p>
+    <div id="sensor-list" class="mt-3 max-h-64 space-y-1 overflow-auto text-xs"></div>
+  </article>
+</section>
+
+<section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+  <h2 class="font-black text-sm"><i class="fa-solid fa-list-ol text-violet-500 mr-1"></i> Busiest programs</h2>
+  <div class="mt-3 overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-slate-400"><tr><th class="pb-2">Program</th><th class="pb-2">PID</th><th class="pb-2 text-right">CPU</th><th class="pb-2 text-right">Memory</th></tr></thead>
+      <tbody id="process-list" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var status = document.getElementById('monitor-status');
+  var errorBox = document.getElementById('monitor-error');
+  var dataUrl = '{% url "master_system_data" %}';
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value == null ? '—' : value;
+  }
+  function bytes(value) {
+    if (value == null) return '—';
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'], size = value, index = 0;
+    while (size >= 1024 && index < units.length - 1) { size /= 1024; index += 1; }
+    return size.toFixed(index ? 1 : 0) + ' ' + units[index];
+  }
+  function duration(seconds) {
+    var days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600);
+    var minutes = Math.floor(seconds % 3600 / 60);
+    return days + 'd ' + hours + 'h ' + minutes + 'm';
+  }
+  function addText(parent, tag, value, className) {
+    var node = document.createElement(tag);
+    node.textContent = value;
+    if (className) node.className = className;
+    parent.appendChild(node);
+    return node;
+  }
+  function render(snapshot) {
+    var cpu = snapshot.cpu, memory = snapshot.memory, host = snapshot.host;
+    setText('cpu-value', cpu.percent.toFixed(1) + '%');
+    setText('cpu-detail', host.logical_cpus + ' logical / ' + host.physical_cpus + ' physical cores' +
+      (cpu.frequency_mhz ? ' · ' + Math.round(cpu.frequency_mhz) + ' MHz' : '') +
+      (cpu.temperature_c != null ? ' · ' + cpu.temperature_c.toFixed(1) + ' °C' : ''));
+    setText('memory-value', memory.percent.toFixed(1) + '%');
+    setText('memory-detail', bytes(memory.used_bytes) + ' used of ' + bytes(memory.total_bytes) +
+      ' · ' + bytes(memory.available_bytes) + ' available');
+    setText('uptime-value', duration(host.uptime_seconds));
+    setText('boot-time', 'Started ' + new Date(host.boot_time).toLocaleString());
+    setText('host-name', host.name);
+    setText('host-platform', host.platform + ' · Python ' + host.python);
+
+    var diskList = document.getElementById('disk-list');
+    diskList.replaceChildren();
+    snapshot.disks.forEach(function (disk) {
+      var row = document.createElement('div');
+      row.className = 'text-xs';
+      var line = addText(row, 'div', disk.mountpoint + ' · ' + disk.percent.toFixed(1) +
+        '% · ' + bytes(disk.free_bytes) + ' free of ' + bytes(disk.total_bytes), 'flex justify-between gap-2');
+      line.title = disk.device + ' · ' + disk.filesystem;
+      var bar = document.createElement('div');
+      bar.className = 'mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800';
+      var fill = document.createElement('div');
+      fill.className = 'h-full rounded-full bg-violet-500';
+      fill.style.width = Math.max(0, Math.min(100, disk.percent)) + '%';
+      bar.appendChild(fill); row.appendChild(bar); diskList.appendChild(row);
+    });
+    if (!snapshot.disks.length) addText(diskList, 'p', 'No mounted volumes available.', 'text-xs text-slate-500');
+
+    setText('network-data', 'Received ' + bytes(snapshot.network.bytes_received) +
+      ' (' + snapshot.network.packets_received + ' packets) · Sent ' +
+      bytes(snapshot.network.bytes_sent) + ' (' + snapshot.network.packets_sent + ' packets)');
+    setText('disk-io-data', snapshot.disk_io.read_bytes == null ? 'Disk I/O counters unavailable.' :
+      'Disk read ' + bytes(snapshot.disk_io.read_bytes) + ' · written ' + bytes(snapshot.disk_io.write_bytes));
+
+    var gpuList = document.getElementById('gpu-list');
+    gpuList.replaceChildren();
+    if (snapshot.gpu.devices.length) {
+      snapshot.gpu.devices.forEach(function (gpu) {
+        addText(gpuList, 'p', gpu.name + ' · ' + gpu.utilization_percent.toFixed(0) +
+          '% · ' + gpu.temperature_c.toFixed(0) + ' °C · ' +
+          bytes(gpu.memory_used_mb * 1024 * 1024) + ' / ' +
+          bytes(gpu.memory_total_mb * 1024 * 1024) + ' VRAM');
+      });
+    } else {
+      addText(gpuList, 'p', 'NVIDIA GPU telemetry unavailable. NVIDIA driver and nvidia-smi are required.');
+    }
+
+    var sensors = document.getElementById('sensor-list');
+    sensors.replaceChildren();
+    if (!snapshot.hardware_monitor.available) {
+      addText(sensors, 'p', 'LibreHardwareMonitor not connected: ' + snapshot.hardware_monitor.message,
+        'text-slate-500 break-words');
+    } else if (snapshot.hardware_monitor.sensors.length) {
+      snapshot.hardware_monitor.sensors.forEach(function (sensor) {
+        addText(sensors, 'p', sensor.path + ': ' + sensor.value, 'text-slate-600 dark:text-slate-300');
+      });
+    } else {
+      addText(sensors, 'p', 'No sensor readings were returned.', 'text-slate-500');
+    }
+
+    var processList = document.getElementById('process-list');
+    processList.replaceChildren();
+    snapshot.processes.forEach(function (process) {
+      var row = document.createElement('tr');
+      addText(row, 'td', process.name, 'py-2 font-bold');
+      addText(row, 'td', String(process.pid), 'py-2 font-mono text-slate-500');
+      addText(row, 'td', process.cpu_percent.toFixed(1) + '%', 'py-2 text-right');
+      addText(row, 'td', process.memory_percent.toFixed(1) + '%', 'py-2 text-right');
+      processList.appendChild(row);
+    });
+    if (!snapshot.processes.length) {
+      var empty = document.createElement('tr');
+      var cell = addText(empty, 'td', 'No process information available.', 'py-3 text-slate-500');
+      cell.colSpan = 4;
+      processList.appendChild(empty);
+    }
+
+    var alerts = document.getElementById('monitor-alerts');
+    alerts.replaceChildren();
+    snapshot.alerts.forEach(function (alert) {
+      var color = alert.level === 'critical'
+        ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
+        : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300';
+      var item = document.createElement('div');
+      item.className = 'rounded-xl border px-4 py-3 text-xs ' + color;
+      addText(item, 'strong', alert.title + ': ');
+      addText(item, 'span', alert.detail);
+      alerts.appendChild(item);
+    });
+    status.textContent = 'Updated ' + new Date(snapshot.timestamp).toLocaleTimeString();
+    errorBox.classList.add('hidden');
+  }
+  function refresh() {
+    fetch(dataUrl, {headers: {'Accept': 'application/json'}})
+      .then(function (response) {
+        if (!response.ok) throw new Error('Monitor request failed (' + response.status + ').');
+        return response.json();
+      })
+      .then(render)
+      .catch(function (error) {
+        status.textContent = 'Update failed';
+        errorBox.textContent = error.message || 'System monitor could not be updated.';
+        errorBox.classList.remove('hidden');
+      });
+  }
+  refresh();
+  window.setInterval(refresh, 5000);
+});
+</script>
+{% endblock %}
