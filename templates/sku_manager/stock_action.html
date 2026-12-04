@@ -108,7 +108,7 @@
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400" for="supplier-name"><i class="fa-solid fa-truck-field text-amber-500 mr-1"></i> Supplier</label>
           <a href="{% url 'supplier_list' %}" class="text-[10px] text-amber-600 hover:underline"><i class="fa-solid fa-gear"></i> Manage suppliers</a>
         </div>
-        <div id="sup-box" class="relative">
+        <div id="sup-picker" class="relative">
           <input type="hidden" name="supplier_id" id="supplier-id" value="">
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
@@ -280,7 +280,7 @@
 </script>
 <script>
 (function () {
-  var box = document.getElementById('sup-box'); if (!box) return;
+  var box = document.getElementById('sup-picker'); if (!box) return;
   var input = document.getElementById('supplier-name'), idEl = document.getElementById('supplier-id'), list = document.getElementById('sup-list');
   var hint = document.getElementById('sup-hint'), clearBtn = document.getElementById('sup-clear'), toggle = document.getElementById('sup-toggle');
   var all = Array.prototype.map.call(document.querySelectorAll('#sup-data span'), function (s) {
