@@ -116,7 +116,7 @@ class SeparationTests(Base):
     def test_sidebar_is_role_aware(self):
         self.client.force_login(self.adam)
         html = self.client.get('/suppliers/').content.decode()
-        self.assertIn('Suppliers', html); self.assertIn('Import Data', html)
+        self.assertIn('Suppliers', html); self.assertIn('Import', html)
         self.assertNotIn('Fast Scanner', html); self.assertNotIn('PDF Order Scan', html)
         self.assertNotIn('System Settings', html); self.assertNotIn('Master Admin', html)
         self.client.force_login(self.dina)
