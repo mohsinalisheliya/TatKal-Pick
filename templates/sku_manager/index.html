@@ -27,6 +27,7 @@
 
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
       <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span class="dh-pill"><i class="fa-regular fa-calendar text-amber-500"></i> <span id="dashboard-date"></span><span class="text-slate-400">·</span><i class="fa-regular fa-clock text-amber-500"></i> <time id="dashboard-time" aria-live="off"></time></span>
         <span class="dh-pill dh-pill-on"><i class="fa-solid fa-sun"></i> Today: {{ today.orders }} order{{ today.orders|pluralize }} &middot; {{ today.units }} units &middot; {{ today.revenue }}</span>
         <span class="dh-pill">Yesterday: {{ today.yest_orders }} orders &middot; {{ today.yest_revenue }}
           {% if today.orders_delta > 0 %}<i class="fa-solid fa-caret-up text-emerald-500"></i> +{{ today.orders_delta }}{% elif today.orders_delta < 0 %}<i class="fa-solid fa-caret-down text-rose-500"></i> {{ today.orders_delta }}{% endif %}</span>
@@ -461,6 +462,21 @@ document.addEventListener('DOMContentLoaded', function () {
     el.style.background = b[1]; el.style.color = b[2];
     if (b[3]) { var i = document.createElement('i'); i.className = b[3]; el.appendChild(i); } else el.textContent = b[4];
   });
+
+  // Keep the dashboard clock in the viewer's local timezone.
+  var dashboardDate = document.getElementById('dashboard-date');
+  var dashboardTime = document.getElementById('dashboard-time');
+  function updateDashboardClock() {
+    var now = new Date();
+    dashboardDate.textContent = new Intl.DateTimeFormat(undefined, {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    }).format(now);
+    dashboardTime.textContent = new Intl.DateTimeFormat(undefined, {
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).format(now);
+  }
+  updateDashboardClock();
+  window.setInterval(updateDashboardClock, 1000);
 
   // ---- Charts ----
   if (typeof Chart === 'undefined') return;
