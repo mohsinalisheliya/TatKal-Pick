@@ -654,6 +654,27 @@ class ProductDetailTests(TestCase):
 		self.assertEqual(response.status_code, 200)
 		self.assertContains(response, 'AMZ-DETAIL-123')
 
+	def test_user_can_add_product_comment(self):
+		response = self.client.post(
+			reverse('add_product_comment', args=[self.item.pk]),
+			{'comment': 'Check this variant before dispatch.'},
+		)
+
+		self.assertRedirects(response, self.url)
+		comment = self.item.comments.get()
+		self.assertEqual(comment.text, 'Check this variant before dispatch.')
+		self.assertEqual(comment.author.username, 'detail-user')
+		self.assertContains(response, 'Check this variant before dispatch.')
+
+	def test_empty_product_comment_is_rejected(self):
+		response = self.client.post(
+			reverse('add_product_comment', args=[self.item.pk]),
+			{'comment': '   '},
+		)
+
+		self.assertRedirects(response, self.url)
+		self.assertFalse(self.item.comments.exists())
+
 	def test_list_status_toggle_returns_to_safe_next_path(self):
 		response = self.client.post(
 			reverse('toggle_product_status', args=[self.item.pk]),
