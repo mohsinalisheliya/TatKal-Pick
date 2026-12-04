@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import sysviews, views
 
 urlpatterns = [
     path('', views.home, name='master_home'),
@@ -14,4 +14,7 @@ urlpatterns = [
     path('sales/<int:pk>/', views.sale_detail, name='master_sale'),
     path('stock/', views.stock, name='master_stock'),
     path('settings/', views.app_settings, name='master_settings'),
+    path('system/', sysviews.system_page, name='master_system'),
+    path('system/data/', sysviews.system_data, name='master_system_data'),
+    path('system/report/', sysviews.system_report, name='master_system_report'),
 ]
