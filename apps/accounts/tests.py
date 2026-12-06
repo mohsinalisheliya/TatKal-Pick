@@ -216,13 +216,32 @@ class MasterTests(Base):
         self.client.logout()
         self.assertRedirects(self.client.post('/login/', {'username': 'meena2', 'password': 'mypass99'}), '/desk/', fetch_redirect_response=False)
 
+    def test_master_can_create_and_set_one_character_passwords(self):
+        response = self.client.post('/master/users/new/', {
+            'username': 'short-pass-user',
+            'password': '1',
+            'password2': '1',
+            'role': 'operator',
+        })
+        self.assertEqual(response.status_code, 302)
+        user = U.objects.get(username='short-pass-user')
+        self.assertTrue(user.check_password('1'))
+
+        response = self.client.post(
+            f'/master/users/{user.pk}/password/',
+            {'password': '2', 'password2': '2'},
+        )
+        self.assertEqual(response.status_code, 302)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('2'))
+
     def test_edit_without_password_keeps_it(self):
         self.client.post(f'/master/users/{self.ravi.pk}/', {'username': 'ravi', 'email': 'r@x.com', 'role': 'cashier', 'tiers': ['reselling'], 'is_active': 'on'})
         self.ravi.refresh_from_db(); self.assertTrue(self.ravi.check_password('ravipass')); self.assertEqual(self.ravi.email, 'r@x.com')
 
     def test_validation(self):
         base = {'username': 'x1', 'password': 'secret1', 'password2': 'secret1', 'role': 'cashier', 'tiers': ['reselling']}
-        for bad in (dict(base, username='ravi'), dict(base, username='RAVI'), dict(base, password2='nope'), dict(base, password='abc', password2='abc'),
+        for bad in (dict(base, username='ravi'), dict(base, username='RAVI'), dict(base, password2='nope'),
                     dict(base, tiers=[]), dict(base, max_discount='500'), dict(base, email='not-an-email'), dict(base, username='a b')):
             self.assertEqual(self.client.post('/master/users/new/', bad).status_code, 200, bad)
         self.assertFalse(U.objects.filter(username='x1').exists())
@@ -235,6 +254,17 @@ class MasterTests(Base):
         self.assertEqual(self.client.post(f'/master/users/{self.ravi.pk}/password/', {'password': 'aaaaaa', 'password2': 'bbbbbb'}).status_code, 200)
         self.assertFalse(self.client.get('/master/users/').context is None)
         self.assertFalse(any('reset-password' in a for a in [self.client.get('/master/users/').content.decode()]))
+
+    def test_own_password_change_accepts_one_character_password(self):
+        self.client.force_login(self.adam)
+        response = self.client.post('/account/password/', {
+            'old_password': 'adampass',
+            'new_password1': '1',
+            'new_password2': '1',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.adam.refresh_from_db()
+        self.assertTrue(self.adam.check_password('1'))
 
     def test_self_protection(self):
         self.client.post(f'/master/users/{self.boss.pk}/toggle/')

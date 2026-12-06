@@ -92,8 +92,8 @@ def _form_data(post):
 
 
 def _password_errors(pw, pw2):
-    if len(pw) < 6:
-        return ['Password must be at least 6 characters.']
+    if not pw:
+        return ['Please enter a password.']
     if pw != pw2:
         return ['The two passwords do not match.']
     return []
