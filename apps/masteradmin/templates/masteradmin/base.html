@@ -2,33 +2,129 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Master{% endblock %} - Control room</title>
+  <title>{% block title %}Master{% endblock %} - Tatkal Pick</title>
+  <style>
+    :root{--a4:251 191 36;--a5:245 158 11;--a6:217 119 6;--a7:180 83 9;--aon:15 23 42}
+  </style>
+  <script>
+    /* theme + accent are applied before first paint, so there is no flash */
+    var MA_ACCENTS = {
+      amber:   ['Amber',   '251 191 36','245 158 11','217 119 6','180 83 9','15 23 42'],
+      emerald: ['Emerald', '52 211 153','16 185 129','5 150 105','4 120 87','255 255 255'],
+      sky:     ['Sky',     '56 189 248','14 165 233','2 132 199','3 105 161','255 255 255'],
+      teal:    ['Teal',    '45 212 191','20 184 166','13 148 136','15 118 110','255 255 255'],
+      rose:    ['Rose',    '251 113 133','244 63 94','225 29 72','190 18 60','255 255 255'],
+      violet:  ['Violet',  '167 139 250','139 92 246','124 58 237','109 40 217','255 255 255']
+    };
+    function maApply(k){
+      var a = MA_ACCENTS[k] || MA_ACCENTS.amber, s = document.documentElement.style;
+      s.setProperty('--a4',a[1]); s.setProperty('--a5',a[2]); s.setProperty('--a6',a[3]); s.setProperty('--a7',a[4]); s.setProperty('--aon',a[5]);
+    }
+    try{
+      if(localStorage.getItem('theme')==='light') document.documentElement.classList.remove('dark');
+      maApply(localStorage.getItem('ma-accent') || 'amber');
+    }catch(e){}
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    /* every existing violet-* class on every Master page now follows the chosen accent */
+    tailwind.config = { darkMode:'class', theme:{ extend:{ colors:{ violet:{
+      400:'rgb(var(--a4) / <alpha-value>)', 500:'rgb(var(--a5) / <alpha-value>)',
+      600:'rgb(var(--a6) / <alpha-value>)', 700:'rgb(var(--a7) / <alpha-value>)' } } } } }
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script>tailwind.config = { darkMode: 'class' }</script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <style>body{font-family:'Plus Jakarta Sans',sans-serif}.mono{font-family:'JetBrains Mono',monospace}</style>
-  <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}</script>
+  <style>
+    body{font-family:'Plus Jakarta Sans',sans-serif}.mono{font-family:'JetBrains Mono',monospace}
+    /* text on accent-coloured buttons: dark on amber, white on the others */
+    .bg-violet-600.text-white,.bg-violet-500.text-white,.hover\:bg-violet-500.text-white{color:rgb(var(--aon))}
+    .ma-tab{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-radius:.75rem;font-size:.75rem;font-weight:700;white-space:nowrap;color:#64748b;transition:background .15s,color .15s}
+    .ma-tab:hover{background:rgb(148 163 184/.15);color:inherit}
+    .ma-tab.on,.ma-tab.on:hover{background:rgb(var(--a5));color:rgb(var(--aon));box-shadow:0 4px 12px rgb(var(--a5)/.25)}
+    .ma-logo{height:2.4rem;width:auto;display:block}
+    .ma-sw{width:1.6rem;height:1.6rem;border-radius:9999px;border:2px solid transparent;cursor:pointer}
+    .ma-sw.sel{border-color:currentColor;box-shadow:0 0 0 2px rgb(148 163 184/.35)}
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen">
-  <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3 px-4 sm:px-6">
-    <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center shadow-md shadow-violet-600/30"><i class="fa-solid fa-user-shield"></i></div>
-    <div class="leading-tight mr-3"><div class="font-black text-sm">Control room</div><div class="text-[9px] uppercase font-bold tracking-wider text-violet-500">Master admin</div></div>
-    <nav class="flex items-center gap-1 overflow-x-auto">
-      <a href="{% url 'master_home' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'home' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-chart-pie"></i><span class="hidden lg:inline">Overview</span></a>
-      <a href="{% url 'master_sales' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'sales' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-receipt"></i><span class="hidden lg:inline">Sales</span></a>
-      <a href="{% url 'master_stock' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'stock' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-boxes-stacked"></i><span class="hidden lg:inline">Stock</span></a>
-      <a href="{% url 'master_users' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'users' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-users-gear"></i><span class="hidden lg:inline">Users &amp; roles</span></a>
-      <a href="{% url 'master_logs' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'logs' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-clipboard-list"></i><span class="hidden lg:inline">Activity log</span></a>
-      <a href="{% url 'backups_home' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'backups' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-database"></i><span class="hidden lg:inline">Backups</span></a>
-      <a href="{% url 'master_system' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'system' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-microchip"></i><span class="hidden lg:inline">System</span></a>
-      <a href="{% url 'master_settings' %}" class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap {% if tab == 'settings' %}bg-violet-600 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}"><i class="fa-solid fa-gear"></i><span class="hidden lg:inline">Settings</span></a>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+  <header class="sticky top-0 z-40 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center gap-3 px-4 sm:px-6">
+    <a href="{% url 'master_home' %}" class="flex items-center gap-3 shrink-0 text-slate-900 dark:text-slate-50" title="Tatkal Pick">
+      <svg class="ma-logo" viewBox="0 0 450 72" role="img" aria-label="Tatkal Pick" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(0 4)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke-width="4" d="M8 20v-8a4 4 0 0 1 4-4h8M44 8h8a4 4 0 0 1 4 4v8M56 44v8a4 4 0 0 1-4 4h-8M20 56h-8a4 4 0 0 1-4-4v-8"/>
+          <path stroke-width="3.2" d="M32 15 46 23.5v17L32 49 18 40.5v-17Z"/>
+          <path stroke-width="3.2" d="M18 23.5 32 32l14-8.5M32 32v17"/>
+        </g>
+        <text x="84" y="38" font-family="'Arial Black','Helvetica Neue',Arial,Helvetica,sans-serif" font-weight="900" font-size="30" letter-spacing="2.5" fill="currentColor">TATKAL PICK</text>
+        <text x="85" y="58" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="11.5" letter-spacing="3.2" fill="currentColor" opacity=".75">INVENTORY · WAREHOUSE · DISPATCH</text>
+      </svg>
+    </a>
+    <span class="hidden md:inline-flex items-center px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest bg-violet-500/15 text-violet-500 shrink-0">Master</span>
+    <nav class="flex items-center gap-1 overflow-x-auto ml-1">
+      <a href="{% url 'master_home' %}" class="ma-tab {% if tab == 'home' %}on{% endif %}"><i class="fa-solid fa-chart-pie"></i><span class="hidden xl:inline">Overview</span></a>
+      <a href="{% url 'master_sales' %}" class="ma-tab {% if tab == 'sales' %}on{% endif %}"><i class="fa-solid fa-receipt"></i><span class="hidden xl:inline">Sales</span></a>
+      <a href="{% url 'master_stock' %}" class="ma-tab {% if tab == 'stock' %}on{% endif %}"><i class="fa-solid fa-boxes-stacked"></i><span class="hidden xl:inline">Stock</span></a>
+      <a href="{% url 'master_users' %}" class="ma-tab {% if tab == 'users' %}on{% endif %}"><i class="fa-solid fa-users-gear"></i><span class="hidden xl:inline">Users &amp; roles</span></a>
+      <a href="{% url 'master_logs' %}" class="ma-tab {% if tab == 'logs' %}on{% endif %}"><i class="fa-solid fa-clipboard-list"></i><span class="hidden xl:inline">Activity log</span></a>
+      <a href="{% url 'backups_home' %}" class="ma-tab {% if tab == 'backups' %}on{% endif %}"><i class="fa-solid fa-database"></i><span class="hidden xl:inline">Backups</span></a>
+      <a href="{% url 'master_system' %}" class="ma-tab {% if tab == 'system' %}on{% endif %}"><i class="fa-solid fa-microchip"></i><span class="hidden xl:inline">System</span></a>
+      <a href="{% url 'master_settings' %}" class="ma-tab {% if tab == 'settings' %}on{% endif %}"><i class="fa-solid fa-gear"></i><span class="hidden xl:inline">Settings</span></a>
     </nav>
     <div class="flex-1"></div>
-    <a href="{% url 'logout' %}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Logout</span></a>
+
+    <!-- light / dark -->
+    <button type="button" id="maTheme" title="Light / dark" class="w-9 h-9 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+      <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i><i class="fa-solid fa-moon dark:hidden"></i>
+    </button>
+    <!-- theme colour -->
+    <div class="relative shrink-0">
+      <button type="button" id="maPalBtn" title="Theme colour" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-violet-500"><i class="fa-solid fa-palette"></i></button>
+      <div id="maPal" class="hidden absolute right-0 top-11 w-60 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Theme colour</div>
+        <div id="maSwatches" class="flex flex-wrap gap-2"></div>
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-3 mb-2">Mode</div>
+        <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+          <button type="button" data-mode="light" class="ma-mode px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700"><i class="fa-solid fa-sun mr-1"></i> Light</button>
+          <button type="button" data-mode="dark" class="ma-mode px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700"><i class="fa-solid fa-moon mr-1"></i> Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <a href="{% url 'logout' %}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white shrink-0"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Logout</span></a>
   </header>
   {% if messages %}<div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 space-y-2">
     {% for m in messages %}<div class="px-4 py-2.5 rounded-xl text-xs font-bold border {% if m.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300{% else %}bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 mono{% endif %}">{{ m }}</div>{% endfor %}</div>{% endif %}
   <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">{% block body %}{% endblock %}</main>
+  <script>
+  (function(){
+    var root = document.documentElement, $ = function(i){return document.getElementById(i)};
+    function get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+    function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+    function setMode(m){ root.classList.toggle('dark', m==='dark'); set('theme', m); paintMode(); }
+    function paintMode(){
+      var dark = root.classList.contains('dark');
+      document.querySelectorAll('.ma-mode').forEach(function(b){
+        var on = (b.dataset.mode==='dark') === dark;
+        b.style.background = on ? 'rgb(var(--a5))' : ''; b.style.color = on ? 'rgb(var(--aon))' : ''; b.style.borderColor = on ? 'transparent' : '';
+      });
+    }
+    function paintSw(){
+      var cur = get('ma-accent','amber');
+      document.querySelectorAll('.ma-sw').forEach(function(s){ s.classList.toggle('sel', s.dataset.k===cur); });
+    }
+    var box = $('maSwatches');
+    Object.keys(MA_ACCENTS).forEach(function(k){
+      var b = document.createElement('button'); b.type='button'; b.className='ma-sw'; b.dataset.k=k; b.title=MA_ACCENTS[k][0];
+      b.style.background='rgb('+MA_ACCENTS[k][2]+')'; b.style.color='rgb('+MA_ACCENTS[k][2]+')';
+      b.onclick=function(){ set('ma-accent',k); maApply(k); paintSw(); paintMode(); };
+      box.appendChild(b);
+    });
+    $('maTheme').onclick = function(){ setMode(root.classList.contains('dark') ? 'light' : 'dark'); };
+    document.querySelectorAll('.ma-mode').forEach(function(b){ b.onclick=function(){ setMode(b.dataset.mode); }; });
+    $('maPalBtn').onclick = function(e){ e.stopPropagation(); $('maPal').classList.toggle('hidden'); };
+    document.addEventListener('click', function(e){ if(!$('maPal').contains(e.target)) $('maPal').classList.add('hidden'); });
+    paintSw(); paintMode();
+  })();
+  </script>
 </body>
 </html>
