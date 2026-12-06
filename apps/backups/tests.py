@@ -76,6 +76,11 @@ class AccessTests(Tmp):
         (root / 'file.txt').write_text('not a folder')
 
         self.client.force_login(self.boss)
+        page = self.client.get('/master/backups/')
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'id="backupPath"')
+        self.assertContains(page, 'Browse')
+
         response = self.client.get('/master/backups/browse-folders/', {'path': str(root)})
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row['name'] for row in response.json()['dirs']], ['Subfolder'])
