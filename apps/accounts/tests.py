@@ -57,7 +57,7 @@ class SeparationTests(Base):
         '/dispatch/TEST-SKU/': ('admin', 'operator'),
         '/prices/': ('admin',), '/pos/': ('cashier',), '/pos/sales/': ('cashier',), '/pos/api/products/': ('cashier',),
         '/master/': ('master',), '/master/users/': ('master',), '/master/settings/': ('master',), '/master/logs/': ('master',),
-        '/scanner/': ('operator',),
+        '/scanner/': ('admin', 'operator'),
         '/logout/': ('admin', 'master', 'operator', 'cashier'), '/account/password/': ('admin', 'master', 'operator', 'cashier'),
     }
 
