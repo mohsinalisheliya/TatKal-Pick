@@ -67,6 +67,26 @@ class AccessTests(Tmp):
         self.client.force_login(self.boss)
         self.assertEqual(self.client.get('/inventory/').status_code, 302)
 
+    def test_folder_browser_lists_directories_and_is_master_only(self):
+        root = self.root / 'browse'
+        root.mkdir()
+        (root / 'Subfolder').mkdir()
+        (root / '.hidden').mkdir()
+        (root / '$system').mkdir()
+        (root / 'file.txt').write_text('not a folder')
+
+        self.client.force_login(self.boss)
+        response = self.client.get('/master/backups/browse-folders/', {'path': str(root)})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row['name'] for row in response.json()['dirs']], ['Subfolder'])
+
+        response = self.client.get('/master/backups/browse-folders/', {'path': str(root / 'missing')})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('error', response.json())
+
+        self.client.force_login(self.adam)
+        self.assertEqual(self.client.get('/master/backups/browse-folders/').status_code, 302)
+
 
 class DownloadTests(Tmp):
     def get_zip(self, **post):

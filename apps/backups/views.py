@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts import audit
 from accounts.decorators import role_required
@@ -151,6 +151,7 @@ def backups_download(request):
 
 
 @master_only
+@require_GET
 def browse_folders(request):
     path = request.GET.get('path', '').strip()
     if not path:
