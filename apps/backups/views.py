@@ -1,12 +1,13 @@
 """Master admin: download the whole database, and set up automatic backups to a pendrive."""
 import os
+import string
 import sys
 from datetime import datetime
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import FileResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -147,3 +148,44 @@ def backups_download(request):
     resp['Content-Disposition'] = f'attachment; filename="{path.name.replace("download-", "")}"'
     resp['Content-Length'] = str(path.stat().st_size)
     return resp
+
+
+@master_only
+def browse_folders(request):
+    path = request.GET.get('path', '').strip()
+    if not path:
+        if os.name == 'nt':
+            dirs = [
+                {'name': f'{drive}:\\', 'path': f'{drive}:\\'}
+                for drive in string.ascii_uppercase
+                if os.path.exists(f'{drive}:\\')
+            ]
+        else:
+            dirs = [{'name': '/', 'path': '/'}]
+        return JsonResponse({'path': '', 'parent': None, 'dirs': dirs})
+
+    path = os.path.abspath(path)
+    if not os.path.isdir(path):
+        return JsonResponse({'error': 'Folder not found.'}, status=400)
+
+    try:
+        names = sorted(os.listdir(path), key=str.lower)
+    except PermissionError:
+        return JsonResponse({'error': 'Permission denied while reading this folder.'}, status=403)
+    except OSError as exc:
+        return JsonResponse({'error': f'Could not read this folder: {exc}.'}, status=500)
+
+    dirs = []
+    for name in names:
+        if name.startswith(('.', '$')):
+            continue
+        full_path = os.path.join(path, name)
+        if os.path.isdir(full_path):
+            dirs.append({'name': name, 'path': full_path})
+
+    parent = os.path.dirname(path)
+    return JsonResponse({
+        'path': path,
+        'parent': '' if parent == path else parent,
+        'dirs': dirs,
+    })

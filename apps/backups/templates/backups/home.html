@@ -33,7 +33,10 @@
       <label class="flex items-center gap-2 font-black text-sm"><input type="checkbox" name="enabled" {% if form %}{% if form.enabled %}checked{% endif %}{% elif s.enabled %}checked{% endif %}> Turn on automatic backup</label>
 
       <label class="block"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Backup folders (one per line)</span>
-        <textarea name="destinations" rows="3" placeholder="E:\TatkalBackups" class="mt-1.5 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 mono text-sm font-semibold">{% if form %}{{ form.destinations }}{% else %}{{ s.destinations }}{% endif %}</textarea>
+        <div class="mt-1.5 flex items-start gap-2">
+          <textarea id="backupPath" name="destinations" rows="3" placeholder="E:\TatkalBackups" class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 mono text-sm font-semibold">{% if form %}{{ form.destinations }}{% else %}{{ s.destinations }}{% endif %}</textarea>
+          <button type="button" onclick="openFolderPicker()" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-semibold text-sm"><i class="fa-solid fa-folder-open mr-1"></i> Browse</button>
+        </div>
         <span class="block mt-1 text-[11px] text-slate-400">Type the pendrive's drive letter and a folder, for example <b>E:\TatkalBackups</b>. Add a second line for another drive. If the pendrive is not plugged in, the backup waits on this computer and is copied as soon as it is back.</span></label>
 
       <div class="grid sm:grid-cols-3 gap-3">
@@ -86,7 +89,102 @@
   <p class="text-slate-500">Tip: a pendrive can be lost. Turn on BitLocker To Go for it (right-click the drive in Explorer) so the backup cannot be read by someone else.</p>
 </section>
 {% endwith %}
+<div id="fpModal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+  <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4">
+    <h2 id="fpTitle" class="mb-3 text-sm font-black">Choose a backup folder</h2>
+    <div class="flex items-center gap-2 mb-3">
+      <button type="button" id="fpUp" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm" aria-label="Go to parent folder"><i class="fa-solid fa-arrow-up"></i></button>
+      <div id="fpPath" class="flex-1 font-mono text-xs truncate text-slate-500 dark:text-slate-400"></div>
+    </div>
+    <div id="fpError" class="hidden mb-2 rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600" role="alert"></div>
+    <div id="fpList" class="h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800"></div>
+    <div class="flex justify-end gap-2 mt-3">
+      <button type="button" id="fpCancel" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">Cancel</button>
+      <button type="button" id="fpSelect" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-semibold text-sm">Select this folder</button>
+    </div>
+  </div>
+</div>
 <script>
-(function(){var f=document.getElementById('freq');function s(){document.querySelectorAll('[data-show]').forEach(function(e){e.style.display=e.dataset.show.split(' ').indexOf(f.value)>-1?'':'none'})}f.addEventListener('change',s);s();})();
+(function(){
+  var f=document.getElementById('freq');
+  function s(){document.querySelectorAll('[data-show]').forEach(function(e){e.style.display=e.dataset.show.split(' ').indexOf(f.value)>-1?'':'none'})}
+  f.addEventListener('change',s);s();
+
+  var input=document.getElementById('backupPath');
+  var modal=document.getElementById('fpModal');
+  var list=document.getElementById('fpList');
+  var pathLabel=document.getElementById('fpPath');
+  var error=document.getElementById('fpError');
+  var up=document.getElementById('fpUp');
+  var select=document.getElementById('fpSelect');
+  var current='', parent=null;
+  var browseUrl="{% url 'backup_browse_folders' %}";
+
+  async function loadFolder(path) {
+    error.textContent='';
+    error.classList.add('hidden');
+    list.replaceChildren();
+    var loading=document.createElement('div');
+    loading.className='p-4 text-sm text-slate-400';
+    loading.textContent='Loading folders...';
+    list.appendChild(loading);
+    try {
+      var response=await fetch(browseUrl+'?path='+encodeURIComponent(path||''), {headers:{'Accept':'application/json'}});
+      var data=await response.json();
+      if (!response.ok || data.error) throw new Error(data.error||'Could not load folders.');
+      current=data.path;
+      parent=data.parent;
+      pathLabel.textContent=current||'This PC';
+      up.disabled=parent===null;
+      select.disabled=!current;
+      list.replaceChildren();
+      if (!data.dirs.length) {
+        var empty=document.createElement('div');
+        empty.className='p-4 text-sm text-slate-400';
+        empty.textContent='No sub-folders';
+        list.appendChild(empty);
+        return;
+      }
+      data.dirs.forEach(function(folder) {
+        var button=document.createElement('button');
+        button.type='button';
+        button.className='w-full text-left px-3 py-2 text-sm hover:bg-amber-500/10 flex items-center gap-2';
+        var icon=document.createElement('i');
+        icon.className='fa-solid fa-folder text-amber-500';
+        var name=document.createElement('span');
+        name.textContent=folder.name;
+        button.append(icon,name);
+        button.addEventListener('click',function(){loadFolder(folder.path);});
+        list.appendChild(button);
+      });
+    } catch (err) {
+      list.replaceChildren();
+      error.textContent=err.message;
+      error.classList.remove('hidden');
+    }
+  }
+
+  window.openFolderPicker=function() {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    var firstPath=input.value.split(/\r?\n/).map(function(value){return value.trim();}).find(Boolean)||'';
+    loadFolder(firstPath);
+  };
+  function closeFolderPicker() {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  document.getElementById('fpCancel').addEventListener('click',closeFolderPicker);
+  modal.addEventListener('click',function(event){if(event.target===modal)closeFolderPicker();});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&!modal.classList.contains('hidden'))closeFolderPicker();});
+  up.addEventListener('click',function(){if(parent!==null)loadFolder(parent);});
+  select.addEventListener('click',function() {
+    if (!current) return;
+    var destinations=input.value.split(/\r?\n/).map(function(value){return value.trim();}).filter(Boolean);
+    if (!destinations.some(function(value){return value.toLowerCase()===current.toLowerCase();}))destinations.push(current);
+    input.value=destinations.join('\n');
+    closeFolderPicker();
+  });
+})();
 </script>
 {% endblock %}
