@@ -48,13 +48,13 @@ class SeparationTests(Base):
     PATHS = {
         '/': ('admin',), '/inventory/': ('admin',), '/products/': ('admin',), '/analytics/products/': ('admin',),
         '/export/': ('admin',), '/suppliers/': ('admin',), '/import/': ('admin',),
-        '/orders/scan-pdf/': ('operator',),
-        '/orders/history/': ('operator',),
-        '/orders/history/export/': ('operator',),
-        '/orders/batch/': ('operator',),
-        '/orders/43/review/': ('operator',),
-        '/cancellations/': ('operator',),
-        '/dispatch/TEST-SKU/': ('operator',),
+        '/orders/scan-pdf/': ('admin', 'operator'),
+        '/orders/history/': ('admin', 'operator'),
+        '/orders/history/export/': ('admin', 'operator'),
+        '/orders/batch/': ('admin', 'operator'),
+        '/orders/43/review/': ('admin', 'operator'),
+        '/cancellations/': ('admin', 'operator'),
+        '/dispatch/TEST-SKU/': ('admin', 'operator'),
         '/prices/': ('admin',), '/pos/': ('cashier',), '/pos/sales/': ('cashier',), '/pos/api/products/': ('cashier',),
         '/master/': ('master',), '/master/users/': ('master',), '/master/settings/': ('master',), '/master/logs/': ('master',),
         '/scanner/': ('operator',),
@@ -83,7 +83,7 @@ class SeparationTests(Base):
             reverse('pdf_order_history'),
             reverse('order_cancellation'),
         ):
-                self.assertEqual(self.client.get(url).status_code, 200)
+            self.assertEqual(self.client.get(url).status_code, 200)
         platform = Platform.objects.create(name='Admin Test Marketplace')
         order = MarketplaceOrder.objects.create(
             platform=platform,
@@ -92,8 +92,8 @@ class SeparationTests(Base):
             seller_sku='ADMIN-SKU',
             quantity=1,
         )
-        self.assertEqual(self.client.get(reverse('pdf_order_batch'), {'ids': order.pk}).status_code, 302)
-        self.assertEqual(self.client.get(reverse('pdf_order_review', args=[order.pk])).status_code, 302)
+        self.assertEqual(self.client.get(reverse('pdf_order_batch'), {'ids': order.pk}).status_code, 200)
+        self.assertEqual(self.client.get(reverse('pdf_order_review', args=[order.pk])).status_code, 200)
         for url in ('/pos/', '/master/', '/master/settings/'):
             self.assertEqual(self.client.get(url).status_code, 302, url)
         self.assertEqual(self.client.get('/desk/').status_code, 200)
