@@ -42,7 +42,8 @@
     .ma-tab{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-radius:.75rem;font-size:.75rem;font-weight:700;white-space:nowrap;color:#64748b;transition:background .15s,color .15s}
     .ma-tab:hover{background:rgb(148 163 184/.15);color:inherit}
     .ma-tab.on,.ma-tab.on:hover{background:rgb(var(--a5));color:rgb(var(--aon));box-shadow:0 4px 12px rgb(var(--a5)/.25)}
-    .ma-logo{height:2.4rem;width:auto;display:block}
+    .ma-brand-mark{width:2.5rem;height:2.5rem;display:flex;align-items:center;justify-content:center;flex:none;border-radius:.9rem;background:rgb(var(--a5)/.14);border:1px solid rgb(var(--a5)/.35);box-shadow:0 4px 12px rgb(var(--a5)/.14)}
+    .ma-logo{height:1.75rem;width:1.75rem;object-fit:contain;display:block}
     .ma-sw{width:1.6rem;height:1.6rem;border-radius:9999px;border:2px solid transparent;cursor:pointer}
     .ma-sw.sel{border-color:currentColor;box-shadow:0 0 0 2px rgb(148 163 184/.35)}
   </style>
@@ -50,7 +51,7 @@
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
   <header class="sticky top-0 z-40 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center gap-3 px-4 sm:px-6">
     <a href="{% url 'master_home' %}" class="flex items-center gap-3 shrink-0 text-slate-900 dark:text-slate-50" title="Tatkal Pick">
-      <img class="ma-logo" src="{% static 'tatkal-pick-icon.svg' %}" alt="Tatkal Pick">
+      <span class="ma-brand-mark"><img class="ma-logo" src="{% static 'tatkal-pick-icon.svg' %}" alt="Tatkal Pick"></span>
     </a>
     <span class="hidden md:inline-flex items-center px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest bg-violet-500/15 text-violet-500 shrink-0">Master</span>
     <nav class="flex items-center gap-1 overflow-x-auto ml-1">
