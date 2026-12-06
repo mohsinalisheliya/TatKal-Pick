@@ -25,6 +25,7 @@ class SystemMonitorTests(TestCase):
         self.assertContains(response, 'System monitor')
         self.assertContains(response, 'href="/master/system/"')
         self.assertContains(response, 'fa-microchip')
+        self.assertContains(response, 'src="/static/tatkal-pick-icon.svg"')
 
         self.client.force_login(self.admin)
         response = self.client.get(reverse('master_system'))

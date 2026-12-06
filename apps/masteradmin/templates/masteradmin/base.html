@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -49,15 +50,7 @@
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
   <header class="sticky top-0 z-40 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center gap-3 px-4 sm:px-6">
     <a href="{% url 'master_home' %}" class="flex items-center gap-3 shrink-0 text-slate-900 dark:text-slate-50" title="Tatkal Pick">
-      <svg class="ma-logo" viewBox="0 0 450 72" role="img" aria-label="Tatkal Pick" xmlns="http://www.w3.org/2000/svg">
-        <g transform="translate(0 4)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <path stroke-width="4" d="M8 20v-8a4 4 0 0 1 4-4h8M44 8h8a4 4 0 0 1 4 4v8M56 44v8a4 4 0 0 1-4 4h-8M20 56h-8a4 4 0 0 1-4-4v-8"/>
-          <path stroke-width="3.2" d="M32 15 46 23.5v17L32 49 18 40.5v-17Z"/>
-          <path stroke-width="3.2" d="M18 23.5 32 32l14-8.5M32 32v17"/>
-        </g>
-        <text x="84" y="38" font-family="'Arial Black','Helvetica Neue',Arial,Helvetica,sans-serif" font-weight="900" font-size="30" letter-spacing="2.5" fill="currentColor">TATKAL PICK</text>
-        <text x="85" y="58" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="11.5" letter-spacing="3.2" fill="currentColor" opacity=".75">INVENTORY · WAREHOUSE · DISPATCH</text>
-      </svg>
+      <img class="ma-logo" src="{% static 'tatkal-pick-icon.svg' %}" alt="Tatkal Pick">
     </a>
     <span class="hidden md:inline-flex items-center px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest bg-violet-500/15 text-violet-500 shrink-0">Master</span>
     <nav class="flex items-center gap-1 overflow-x-auto ml-1">
