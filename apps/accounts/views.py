@@ -50,7 +50,7 @@ def password_change(request):
 from .decorators import role_required  # noqa: E402
 
 
-@role_required('operator')
+@role_required('operator', 'admin')
 def operator_home(request):
     """Landing page of the Dispatch role: the three tools they are allowed to use."""
     from django.utils import timezone

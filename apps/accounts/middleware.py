@@ -49,8 +49,7 @@ class RoleAccessMiddleware:
         if role == OPERATOR:
             return match.url_name in OPERATOR_URL_NAMES
         if role == ADMIN:
-            return app not in ('masteradmin', 'backups', 'pos', 'django') \
-                and match.url_name not in OPERATOR_URL_NAMES
+            return app not in ('masteradmin', 'backups', 'pos', 'django')
         return False
 
     def __call__(self, request):

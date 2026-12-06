@@ -65,7 +65,7 @@
           <span class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap text-xs font-bold">Dashboard</span>
         </a>
         {% endif %}
-        {% if role == 'operator' %}
+        {% if role == 'operator' or role == 'admin' %}
         <!-- Dispatch desk -->
         <a href="{% url 'operator_home' %}" title="Dispatch desk"
           class="flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition {% if active_page == 'operator_home' %}bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20{% else %}text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white{% endif %}">
@@ -74,7 +74,7 @@
         </a>
         {% endif %}
 
-        {% if role == 'operator' %}
+        {% if role == 'operator' or role == 'admin' %}
         <!-- PDF Order Scan -->
         <a href="{% url 'pdf_order_scan' %}" title="Scan Marketplace PDF"
           class="flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition {% if active_page == 'pdf_order_scan' %}bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20{% else %}text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white{% endif %}">
@@ -111,7 +111,7 @@
         
         {% endif %}
 
-        {% if role == 'operator' %}
+        {% if role == 'operator' or role == 'admin' %}
         <!-- RTO & Cancellations -->
         <a href="{% url 'order_cancellation' %}" title="Returns & Cancellations"
           class="flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition {% if active_page == 'cancellation' %}bg-rose-500 text-white font-bold shadow-md shadow-rose-500/20{% else %}text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white{% endif %}">
@@ -120,7 +120,7 @@
         </a>
         {% endif %}
 
-        {% if role == 'operator' %}
+        {% if role == 'operator' or role == 'admin' %}
         <!-- Fast Scanner -->
         <a href="{% url 'sku_scanner' %}" title="Camera Scanner"
           class="flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition {% if active_page == 'scanner' %}bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20{% else %}text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white{% endif %}">

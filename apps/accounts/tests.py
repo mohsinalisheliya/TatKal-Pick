@@ -83,7 +83,7 @@ class SeparationTests(Base):
             reverse('pdf_order_history'),
             reverse('order_cancellation'),
         ):
-            self.assertEqual(self.client.get(url).status_code, 302)
+                self.assertEqual(self.client.get(url).status_code, 200)
         platform = Platform.objects.create(name='Admin Test Marketplace')
         order = MarketplaceOrder.objects.create(
             platform=platform,
@@ -94,22 +94,27 @@ class SeparationTests(Base):
         )
         self.assertEqual(self.client.get(reverse('pdf_order_batch'), {'ids': order.pk}).status_code, 302)
         self.assertEqual(self.client.get(reverse('pdf_order_review', args=[order.pk])).status_code, 302)
-        for url in ('/pos/', '/master/', '/master/settings/', '/desk/'):
+        for url in ('/pos/', '/master/', '/master/settings/'):
             self.assertEqual(self.client.get(url).status_code, 302, url)
+        self.assertEqual(self.client.get('/desk/').status_code, 200)
         self.client.force_login(self.boss)
         for url in ('/', '/inventory/', '/pos/', '/suppliers/', '/import/', '/desk/'):
             r = self.client.get(url)
             self.assertRedirects(r, '/master/', fetch_redirect_response=False, msg_prefix=url)
         self.client.force_login(self.ravi)
-        for url in ('/', '/master/', '/suppliers/', '/desk/'):
+        for url in ('/', '/master/', '/suppliers/'):
             self.assertRedirects(self.client.get(url), '/pos/', fetch_redirect_response=False, msg_prefix=url)
+        self.assertEqual(self.client.get('/desk/').status_code, 302)
         self.client.force_login(self.dina)
         for url in ('/', '/pos/', '/master/', '/suppliers/', '/import/', '/export/'):
             self.assertRedirects(self.client.get(url), '/desk/', fetch_redirect_response=False, msg_prefix=url)
         self.assertEqual(self.client.get('/desk/').status_code, 200)
 
-    def test_operator_desk_only_for_operator(self):
-        for u in (self.adam, self.boss, self.ravi):
+    def test_operator_desk_available_to_admin_and_operator(self):
+        for u in (self.adam, self.dina):
+            self.client.force_login(u)
+            self.assertEqual(self.client.get('/desk/').status_code, 200)
+        for u in (self.boss, self.ravi):
             self.client.force_login(u)
             self.assertEqual(self.client.get('/desk/').status_code, 302)
 
@@ -117,7 +122,8 @@ class SeparationTests(Base):
         self.client.force_login(self.adam)
         html = self.client.get('/suppliers/').content.decode()
         self.assertIn('Suppliers', html); self.assertIn('Import', html)
-        self.assertNotIn('Fast Scanner', html); self.assertNotIn('PDF Order Scan', html)
+        self.assertIn('Dispatch Desk', html); self.assertIn('Fast Scanner', html)
+        self.assertIn('PDF Order Scan', html); self.assertIn('RTO & Cancellations', html)
         self.assertNotIn('System Settings', html); self.assertNotIn('Master Admin', html)
         dashboard = self.client.get('/').content.decode()
         self.assertNotIn('Scan Orders', dashboard)
