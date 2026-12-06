@@ -1,26 +1,91 @@
 {% extends "sku_manager/base.html" %}
-{% block title %}Dispatch desk{% endblock %}
+{% block title %}Dispatch - Tatkal Pick{% endblock %}
 {% block content %}
-<div>
-  <h1 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Dispatch desk</h1>
-  <p class="text-xs text-slate-500 mt-1">Hello {{ request.user.first_name|default:request.user.username }} - everything you need for packing and returns.</p>
+<div class="max-w-5xl mx-auto space-y-6">
+
+  <header class="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-5">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="dp-icon !w-11 !h-11 text-lg"><i class="fa-solid fa-truck-fast"></i></span>
+      <div class="min-w-0">
+        <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">Dispatch</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Hello {{ request.user.first_name|default:request.user.username }}. Everything for packing, scanning and returns in one place.</p>
+      </div>
+    </div>
+    <div class="shrink-0 text-right rounded-2xl px-4 py-2 bg-amber-500/10 border border-amber-500/25">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Dispatched today</div>
+      <div class="text-2xl font-black font-mono text-slate-900 dark:text-white leading-tight">{{ dispatched_today }}</div>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+    <a href="{% url 'pdf_order_scan' %}" class="dp-card group">
+      <div class="flex items-start gap-4">
+        <span class="dp-icon"><i class="fa-solid fa-file-invoice"></i></span>
+        <div class="min-w-0">
+          <h2 class="dp-title">Scan Marketplace PDF</h2>
+          <p class="dp-desc">Upload Meesho, Amazon or Flipkart label PDFs. Check each order, then dispatch to deduct stock.</p>
+        </div>
+      </div>
+      <div class="dp-foot"><span>Start here for new orders</span><i class="fa-solid fa-arrow-right dp-arrow"></i></div>
+    </a>
+
+    <a href="{% url 'pdf_order_history' %}" class="dp-card group">
+      <div class="flex items-start gap-4">
+        <span class="dp-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+        <div class="min-w-0">
+          <h2 class="dp-title">Order History</h2>
+          <p class="dp-desc">All scanned orders with status, tracking and the orders still waiting to be dispatched.</p>
+        </div>
+      </div>
+      <div class="dp-foot"><span>Search, review, export</span><i class="fa-solid fa-arrow-right dp-arrow"></i></div>
+    </a>
+
+    <a href="{% url 'sku_scanner' %}" class="dp-card group">
+      <div class="flex items-start gap-4">
+        <span class="dp-icon"><i class="fa-solid fa-qrcode"></i></span>
+        <div class="min-w-0">
+          <h2 class="dp-title">Barcode / QR Scanner</h2>
+          <p class="dp-desc">Scan a product label with the camera or a scanner gun and dispatch with one tap.</p>
+        </div>
+      </div>
+      <div class="dp-foot"><span>Camera or scanner gun</span><i class="fa-solid fa-arrow-right dp-arrow"></i></div>
+    </a>
+
+    <a href="{% url 'order_cancellation' %}" class="dp-card dp-card-return group">
+      <div class="flex items-start gap-4">
+        <span class="dp-icon"><i class="fa-solid fa-arrow-rotate-left"></i></span>
+        <div class="min-w-0">
+          <h2 class="dp-title">Returns &amp; Cancellations</h2>
+          <p class="dp-desc">Put returned, RTO or cancelled orders back into stock and record the loss.</p>
+        </div>
+      </div>
+      <div class="dp-foot"><span>Restock and track returns</span><i class="fa-solid fa-arrow-right dp-arrow"></i></div>
+    </a>
+
+  </div>
 </div>
-<div class="grid sm:grid-cols-3 gap-4">
-  <a href="{% url 'pdf_order_scan' %}" class="group rounded-3xl p-6 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-amber-400 hover:shadow-lg transition">
-    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-file-invoice"></i></div>
-    <div class="font-black text-lg">PDF Order Scan</div><div class="text-xs text-slate-500 mt-1">Upload marketplace label PDFs, check the order and dispatch.</div>
-  </a>
-  <a href="{% url 'sku_scanner' %}" class="group rounded-3xl p-6 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-amber-400 hover:shadow-lg transition">
-    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-qrcode"></i></div>
-    <div class="font-black text-lg">Barcode / QR Scanner</div><div class="text-xs text-slate-500 mt-1">Scan a product label with the camera or a scanner gun.</div>
-  </a>
-  <a href="{% url 'order_cancellation' %}" class="group rounded-3xl p-6 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 hover:border-rose-400 hover:shadow-lg transition">
-    <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-arrow-rotate-left"></i></div>
-    <div class="font-black text-lg">Returns &amp; Cancellations</div><div class="text-xs text-slate-500 mt-1">Put returned or cancelled orders back into stock.</div>
-  </a>
-</div>
-<div class="rounded-2xl p-4 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 inline-block">
-  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dispatched today</div>
-  <div class="text-3xl font-black mt-1">{{ dispatched_today }}</div>
-</div>
+
+<style>
+  .dp-card{display:flex;flex-direction:column;justify-content:space-between;gap:1.5rem;padding:1.4rem;border-radius:1rem;background:#fff;border:1px solid rgb(226 232 240);transition:border-color .15s,box-shadow .15s,transform .15s}
+  .dark .dp-card{background:rgb(30 41 59 / .7);border-color:rgb(51 65 85 / .7)}
+  .dp-card:hover{border-color:rgb(245 158 11);box-shadow:0 8px 24px -12px rgb(245 158 11 / .45);transform:translateY(-1px)}
+  .dp-card-return:hover{border-color:rgb(244 63 94);box-shadow:0 8px 24px -12px rgb(244 63 94 / .4)}
+  .dp-card:focus-visible{outline:2px solid rgb(245 158 11);outline-offset:2px}
+  .dp-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;border-radius:.8rem;font-size:1.1rem;background:rgb(245 158 11 / .12);color:rgb(180 83 9);transition:background .15s,color .15s}
+  .dark .dp-icon{color:rgb(251 191 36)}
+  .dp-card:hover .dp-icon{background:rgb(245 158 11);color:rgb(15 23 42)}
+  .dp-card-return .dp-icon{background:rgb(244 63 94 / .1);color:rgb(225 29 72)}
+  .dark .dp-card-return .dp-icon{color:rgb(251 113 133)}
+  .dp-card-return:hover .dp-icon{background:rgb(244 63 94);color:#fff}
+  .dp-title{font-size:1.05rem;font-weight:800;line-height:1.3;color:rgb(15 23 42)}
+  .dark .dp-title{color:#fff}
+  .dp-desc{margin-top:.3rem;font-size:.78rem;line-height:1.55;color:rgb(100 116 139)}
+  .dark .dp-desc{color:rgb(148 163 184)}
+  .dp-foot{display:flex;align-items:center;justify-content:space-between;padding-top:.8rem;border-top:1px solid rgb(241 245 249);font-size:.72rem;font-weight:700;color:rgb(100 116 139)}
+  .dark .dp-foot{border-top-color:rgb(51 65 85 / .6)}
+  .dp-arrow{color:rgb(148 163 184);transition:transform .15s,color .15s}
+  .dp-card:hover .dp-arrow{transform:translateX(3px);color:rgb(245 158 11)}
+  @media (prefers-reduced-motion:reduce){.dp-card,.dp-icon,.dp-arrow{transition:none}.dp-card:hover{transform:none}}
+</style>
 {% endblock %}
