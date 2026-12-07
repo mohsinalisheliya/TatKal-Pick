@@ -85,3 +85,4 @@ urlpatterns = [
     # Workspace Tools Hub
     path('workspace/', views.workspace_tools, name='workspace_tools'),
 ]
+      
