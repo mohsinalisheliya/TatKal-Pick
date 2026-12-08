@@ -16,6 +16,14 @@ class RoleLoginView(LoginView):
     template_name = 'accounts/login.html'
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if self.request.POST.get('remember'):
+            self.request.session.set_expiry(60 * 60 * 24 * 30)
+        else:
+            self.request.session.set_expiry(0)
+        return response
+
     def get_success_url(self):
         nxt = self.get_redirect_url()
         if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={self.request.get_host()}):

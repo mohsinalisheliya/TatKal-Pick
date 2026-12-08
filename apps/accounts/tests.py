@@ -43,6 +43,29 @@ class Base(TestCase):
         return self.client.post(reverse('pos_checkout'), json.dumps(body), content_type='application/json')
 
 
+class LoginSessionTests(Base):
+    def test_login_page_has_remember_me_option(self):
+        response = self.client.get('/login/')
+        self.assertContains(response, 'name="remember"')
+        self.assertContains(response, 'Keep me signed in for 30 days')
+
+    def test_login_without_remember_expires_when_browser_closes(self):
+        response = self.client.post('/login/', {'username': 'ravi', 'password': 'ravipass'})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+    def test_login_with_remember_expires_after_30_days(self):
+        response = self.client.post('/login/', {
+            'username': 'ravi',
+            'password': 'ravipass',
+            'remember': '1',
+        })
+        self.assertEqual(response.status_code, 302)
+        session = self.client.session
+        self.assertFalse(session.get_expire_at_browser_close())
+        self.assertAlmostEqual(session.get_expiry_age(), 60 * 60 * 24 * 30, delta=2)
+
+
 # ------------------------------------------------------------------ separation of the apps
 class SeparationTests(Base):
     PATHS = {
