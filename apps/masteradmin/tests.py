@@ -19,10 +19,16 @@ class SystemMonitorTests(TestCase):
         )
 
     def test_monitor_page_is_master_only(self):
+        login_response = self.client.get(reverse('login'))
+        self.assertContains(login_response, 'app-icon-192.png')
+        self.assertContains(login_response, 'tatkal-pick-icon.svg')
+
         self.client.force_login(self.master)
         response = self.client.get(reverse('master_system'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'System monitor')
+        self.assertContains(response, 'app-icon-192.png')
+        self.assertContains(response, 'tatkal-pick-icon.svg')
         self.assertContains(response, 'href="/master/system/"')
         self.assertContains(response, 'fa-microchip')
         self.assertContains(response, 'src="/static/tatkal-pick-icon.svg"')
