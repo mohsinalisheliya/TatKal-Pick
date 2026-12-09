@@ -48,7 +48,7 @@ class LoginSessionTests(Base):
         response = self.client.get('/login/')
         self.assertContains(response, 'name="remember"')
         self.assertContains(response, 'Keep me signed in for 30 days')
-
+   
     def test_login_without_remember_expires_when_browser_closes(self):
         response = self.client.post('/login/', {'username': 'ravi', 'password': 'ravipass'})
         self.assertEqual(response.status_code, 302)
