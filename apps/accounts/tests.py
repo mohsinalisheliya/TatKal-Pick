@@ -42,7 +42,7 @@ class Base(TestCase):
         body = dict(items=[{'id': self.ring.pk, 'qty': qty}], price_list=tier, **kw)
         return self.client.post(reverse('pos_checkout'), json.dumps(body), content_type='application/json')
 
-
+     
 class LoginSessionTests(Base):
     def test_login_page_has_remember_me_option(self):
         response = self.client.get('/login/')
