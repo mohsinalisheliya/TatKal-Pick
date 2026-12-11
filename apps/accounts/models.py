@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 
-
+    
 class UserProfile(models.Model):
     """One row per login: which role the person has and, for cashiers, which prices they may use."""
     ROLE_CHOICES = [('master', 'Master Admin'), ('admin', 'Admin'), ('operator', 'Dispatch'), ('cashier', 'Cashier')]

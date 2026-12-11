@@ -3,7 +3,7 @@ from django.dispatch import receiver
 
 from .audit import log
 
-
+   
 @receiver(user_logged_in)
 def _in(sender, request, user, **kw):
     if request is not None:
