@@ -104,6 +104,15 @@
         {% endif %}
 
         {% if role == 'admin' %}
+        <!-- Sticker Print -->
+        <a href="{% url 'stickers_home' %}" title="Sticker Print"
+          class="flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition {% if active_page == 'stickers' %}bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20{% else %}text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white{% endif %}">
+          <i class="fa-solid fa-tags text-lg min-w-[20px] text-center"></i>
+          <span class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap text-xs font-bold">Sticker Print</span>
+        </a>
+        {% endif %}
+
+        {% if role == 'admin' %}
         <!-- Workspace Tools (Consolidated Hub) -->
         <a href="{% url 'workspace_tools' %}" title="Workspace Tools"
           class="flex items-center gap-3.5 px-3 py-2.5 rounded-xl transition {% if active_page == 'workspace' or active_page == 'catalog' or active_page == 'boxes' or active_page == 'platforms' or active_page == 'dispatch_logs' or active_page == 'export_center' or active_page == 'suppliers' or active_page == 'packaging' %}bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20{% else %}text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white{% endif %}">
