@@ -27,8 +27,10 @@
   /* label + parts: the same CSS is used on screen and in the print window */
   .st-board{position:relative;transform-origin:0 0;box-shadow:0 6px 24px rgba(15,23,42,.25)}
   .st-ov{position:absolute;inset:0;pointer-events:none}
-  .st-hd{position:absolute;width:9px;height:9px;background:#fff;border:2px solid #f59e0b;border-radius:2px;pointer-events:auto;transform:translate(-50%,-50%)}
-  .st-selbox{position:absolute;outline:1.5px solid #f59e0b;pointer-events:none}
+  .st-hd{position:absolute;width:calc(var(--u,1px)*9);height:calc(var(--u,1px)*9);background:#fff;border:calc(var(--u,1px)*2) solid #f59e0b;border-radius:calc(var(--u,1px)*2);pointer-events:auto;transform:translate(-50%,-50%)}
+  .st-selbox{position:absolute;outline:calc(var(--u,1px)*1.5) solid #f59e0b;pointer-events:none}
+  .st-rh{position:absolute;left:50%;top:calc(var(--u,1px)*-24);width:calc(var(--u,1px)*11);height:calc(var(--u,1px)*11);margin-left:calc(var(--u,1px)*-5.5);border-radius:50%;background:#f59e0b;border:calc(var(--u,1px)*2) solid #fff;pointer-events:auto;cursor:grab}
+  .st-rh::after{content:'';position:absolute;left:50%;top:100%;width:calc(var(--u,1px)*1.5);height:calc(var(--u,1px)*13);margin-left:calc(var(--u,1px)*-.75);background:#f59e0b}
   .st-edit .st-el{cursor:move}
   .st-edit .st-el.line::after{content:'';position:absolute;left:0;right:0;top:-1.6mm;bottom:-1.6mm}
   .st-edit .st-label.grid{background-image:linear-gradient(to right,rgba(0,0,0,.07) .12mm,transparent .12mm),linear-gradient(to bottom,rgba(0,0,0,.07) .12mm,transparent .12mm);background-size:5mm 5mm}
@@ -265,7 +267,7 @@
     board.style.width = S.w + 'mm'; board.style.height = S.h + 'mm';
     board.style.transform = 'scale(' + zoom + ')';
     label = labelNode(S); if ($('o-grid').checked) label.classList.add('grid');
-    ov = document.createElement('div'); ov.className = 'st-ov';
+    ov = document.createElement('div'); ov.className = 'st-ov'; ov.style.setProperty('--u', (1 / zoom) + 'px');
     board.appendChild(label); board.appendChild(ov);
     var bw = document.createElement('div'); bw.style.cssText = 'margin:28px;width:' + (S.w * zoom) + 'mm;height:' + (S.h * zoom) + 'mm';
     bw.appendChild(board); wrap.appendChild(bw);
@@ -278,6 +280,7 @@
     var e = sel && getEl(sel); if (!e) return;
     var b = document.createElement('div'); b.className = 'st-selbox';
     b.style.cssText += 'left:' + e.x + 'mm;top:' + e.y + 'mm;width:' + e.w + 'mm;height:' + e.h + 'mm;' + (e.rot ? 'transform:rotate(' + e.rot + 'deg);' : '');
+    var rh = document.createElement('div'); rh.className = 'st-rh'; rh.title = 'Drag to turn (Shift = 1 degree steps)'; b.appendChild(rh);
     ov.appendChild(b);
     if (e.rot) return;
     [['nw', 0, 0], ['ne', 1, 0], ['sw', 0, 1], ['se', 1, 1]].forEach(function (h) {
@@ -297,12 +300,13 @@
   $('stage').addEventListener('pointerdown', function (ev) {
     var hd = ev.target.closest && ev.target.closest('.st-hd');
     var node = ev.target.closest && ev.target.closest('.st-el');
-    if (!hd && !node) { if (ev.target.closest('.st-board') || ev.target.id === 'stage' || ev.target.id === 'board-wrap') { sel = null; overlay(); props(); layers(); } return; }
+    var rh = ev.target.closest && ev.target.closest('.st-rh');
+    if (!hd && !node && !rh) { if (ev.target.closest('.st-board') || ev.target.id === 'stage' || ev.target.id === 'board-wrap') { sel = null; overlay(); props(); layers(); } return; }
     ev.preventDefault();
-    var id = hd ? sel : node.dataset.id; var e = getEl(id); if (!e) return;
+    var id = (hd || rh) ? sel : node.dataset.id; var e = getEl(id); if (!e) return;
     if (sel !== id) { sel = id; overlay(); props(); layers(); }
     var ppm = board.getBoundingClientRect().width / S.w;
-    drag = { mode: hd ? hd.dataset.h : 'move', sx: ev.clientX, sy: ev.clientY, ppm: ppm, o: { x: e.x, y: e.y, w: e.w, h: e.h }, id: id, moved: false };
+    drag = { mode: rh ? 'rot' : hd ? hd.dataset.h : 'move', sx: ev.clientX, sy: ev.clientY, ppm: ppm, o: { x: e.x, y: e.y, w: e.w, h: e.h }, id: id, moved: false };
     try { $('stage').setPointerCapture(ev.pointerId); } catch (x) {}
   });
   $('stage').addEventListener('pointermove', function (ev) {
@@ -310,7 +314,14 @@
     var dx = (ev.clientX - drag.sx) / drag.ppm, dy = (ev.clientY - drag.sy) / drag.ppm, o = drag.o;
     var sn = $('o-snap').checked ? function (v) { return Math.round(v * 2) / 2; } : r2;
     if (Math.abs(dx) + Math.abs(dy) > 0.05) drag.moved = true;
-    if (drag.mode === 'move') { e.x = sn(o.x + dx); e.y = sn(o.y + dy); }
+    if (drag.mode === 'rot') {
+      var br = board.getBoundingClientRect();
+      var cx = br.left + (o.x + o.w / 2) * drag.ppm, cy = br.top + (o.y + o.h / 2) * drag.ppm;
+      var ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90;
+      var stp = ev.shiftKey ? 1 : ($('o-snap').checked ? 5 : 1);
+      e.rot = nrm(Math.round(ang / stp) * stp); drag.moved = true;
+    }
+    else if (drag.mode === 'move') { e.x = sn(o.x + dx); e.y = sn(o.y + dy); }
     else {
       var m = drag.mode, x = o.x, y = o.y, w = o.w, h = o.h;
       if (m.indexOf('e') >= 0) w = o.w + dx; if (m.indexOf('s') >= 0) h = o.h + dy;
@@ -407,6 +418,7 @@
         (e.type === 'rect' ? fld('Border mm', 'thick', e.thick || 0.3, { step: 0.1, min: 0.1 }) + fld('Corner mm', 'radius', e.radius || 0, { step: 0.5, min: 0 }) : '') + '</div>';
     }
     h += '<div class="st-h pt-1">Position &amp; size (mm)</div><div class="grid grid-cols-2 gap-2">' + fld('X', 'x', e.x) + fld('Y', 'y', e.y) + fld('Width', 'w', e.w, { min: 0.5 }) + fld('Height', 'h', e.h, { min: 0.1 }) + fld('Rotate &deg;', 'rot', e.rot || 0, { step: 1 }) + '</div>';
+    h += '<div class="grid grid-cols-4 gap-1"><button type="button" class="st-btn sm" data-act="rl" title="Turn left 90 degrees (Shift+R)"><i class="fa-solid fa-rotate-left"></i> 90</button><button type="button" class="st-btn sm" data-act="rr" title="Turn right 90 degrees (R)"><i class="fa-solid fa-rotate-right"></i> 90</button><button type="button" class="st-btn sm" data-act="r180" title="Upside down">180</button><button type="button" class="st-btn sm" data-act="r0" title="Straight again">0&deg;</button></div>';
     h += '<div class="grid grid-cols-2 gap-2"><button type="button" class="st-btn sm" data-act="ch"><i class="fa-solid fa-arrows-left-right"></i> Centre &harr;</button><button type="button" class="st-btn sm" data-act="cv"><i class="fa-solid fa-arrows-up-down"></i> Centre &updownarrow;</button>' +
       '<button type="button" class="st-btn sm" data-act="up"><i class="fa-solid fa-layer-group"></i> Bring front</button><button type="button" class="st-btn sm" data-act="down"><i class="fa-solid fa-layer-group"></i> Send back</button>' +
       '<button type="button" class="st-btn sm" data-act="dup"><i class="fa-regular fa-copy"></i> Duplicate</button><button type="button" class="st-btn sm" data-act="del" style="color:#e11d48"><i class="fa-solid fa-trash"></i> Delete</button></div></div>';
@@ -415,7 +427,7 @@
     var rp = $('p-repl'); if (rp) rp.onclick = function () { pickImage(e.id); };
   }
   function syncNums(e) {
-    ['x', 'y', 'w', 'h'].forEach(function (k) { var i = $('props').querySelector('[data-k="' + k + '"]'); if (i && document.activeElement !== i) i.value = e[k]; });
+    ['x', 'y', 'w', 'h', 'rot'].forEach(function (k) { var i = $('props').querySelector('[data-k="' + k + '"]'); if (i && document.activeElement !== i) i.value = e[k]; });
   }
   $('props').addEventListener('input', function (ev) {
     var t = ev.target, k = t.dataset.k; if (!k) return; var e = getEl(sel); if (!e) return;
@@ -433,6 +445,7 @@
     else if (b.dataset.seg) { e[b.dataset.seg] = b.dataset.v; refreshNode(e); props(); commit(); }
     else if (b.dataset.act) act(b.dataset.act, e);
   });
+  function nrm(v) { v = ((v % 360) + 360) % 360; return v > 180 ? v - 360 : v; }
   function act(a, e) {
     var i = S.els.indexOf(e);
     if (a === 'ch') e.x = r2((S.w - e.w) / 2);
@@ -441,6 +454,10 @@
     if (a === 'down') { S.els.splice(i, 1); S.els.unshift(e); }
     if (a === 'dup') { var c = clone(e); c.id = uid(); c.x = r2(c.x + 2); c.y = r2(c.y + 2); S.els.push(c); sel = c.id; }
     if (a === 'del') { S.els.splice(i, 1); sel = null; }
+    if (a === 'rl') e.rot = nrm((e.rot || 0) - 90);
+    if (a === 'rr') e.rot = nrm((e.rot || 0) + 90);
+    if (a === 'r180') e.rot = nrm((e.rot || 0) + 180);
+    if (a === 'r0') e.rot = 0;
     draw(); props(); layers(); commit();
   }
   document.addEventListener('keydown', function (ev) {
@@ -454,6 +471,7 @@
     if (mod && ev.key.toLowerCase() === 'y') { ev.preventDefault(); redoit(); return; }
     var e = sel && getEl(sel); if (!e) return;
     if (mod && ev.key.toLowerCase() === 'd') { ev.preventDefault(); act('dup', e); return; }
+    if (!mod && ev.key.toLowerCase() === 'r') { ev.preventDefault(); act(ev.shiftKey ? 'rl' : 'rr', e); return; }
     if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); act('del', e); return; }
     var st = ev.shiftKey ? 2 : 0.5, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[ev.key];
     if (mv) { ev.preventDefault(); e.x = r2(e.x + mv[0]); e.y = r2(e.y + mv[1]); refreshNode(e); overlay(); syncNums(e); clearTimeout(act.t); act.t = setTimeout(commit, 400); }
