@@ -131,6 +131,15 @@
             <label><span class="st-lbl">Gap mm</span><input id="pm-gap" type="number" min="0" max="30" step="0.5" class="st-in"></label>
             <label id="pm-mw" class="hidden"><span class="st-lbl">Margin mm</span><input id="pm-margin" type="number" min="0" max="30" step="0.5" value="5" class="st-in"></label>
           </div>
+          <div class="st-h mt-3 mb-2">Fit to your roll</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label><span class="st-lbl">Turn design</span><select id="pm-rot" class="st-in"><option value="0">Don't turn</option><option value="cw">Turn 90&deg; right</option><option value="ccw">Turn 90&deg; left</option></select></label>
+            <label><span class="st-lbl">Row gap mm</span><input id="pm-rgap" type="number" min="0" max="30" step="0.5" value="0" class="st-in"></label>
+            <label><span class="st-lbl">Roll sticker width mm</span><input id="pm-cw" type="number" min="0" max="300" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Roll sticker height mm</span><input id="pm-ch" type="number" min="0" max="400" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Shift right mm</span><input id="pm-sx" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
+            <label><span class="st-lbl">Shift down mm</span><input id="pm-sy" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
+          </div>
           <label class="flex items-center gap-2 mt-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="pm-cut" type="checkbox" class="accent-amber-500"> Draw a thin cut line round each sticker</label>
           <p id="pm-info" class="text-xs font-bold text-slate-700 dark:text-slate-200 mt-3"></p>
         </div>
@@ -525,7 +534,8 @@
   }
   function openPrint() {
     queue = []; pushQueue(S, 1);
-    $('pm-cols').value = S.cols; $('pm-gap').value = S.gap; setMode('roll', true);
+    if (!loadPS()) { $('pm-cols').value = S.cols; $('pm-gap').value = S.gap; }
+    setMode('roll', true);
     $('pm').classList.remove('hidden'); refreshPrint();
   }
   function closePrint() { $('pm').classList.add('hidden'); }
@@ -536,7 +546,10 @@
     $('pm-mw').classList.toggle('hidden', m !== 'a4'); $('pm-cols').disabled = m === 'a4'; if (!quiet) refreshPrint();
   }
   $('pm-roll').onclick = function () { setMode('roll'); }; $('pm-a4').onclick = function () { setMode('a4'); };
-  ['pm-cols', 'pm-gap', 'pm-margin', 'pm-cut'].forEach(function (i) { $(i).onchange = refreshPrint; });
+  var PS = ['pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
+  function savePS() { try { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); localStorage.setItem('st-print', JSON.stringify(o)); } catch (e) {} }
+  function loadPS() { try { var o = JSON.parse(localStorage.getItem('st-print') || 'null'); if (!o) return false; PS.forEach(function (i) { if (o[i] === undefined) return; if ($(i).type === 'checkbox') $(i).checked = !!o[i]; else $(i).value = o[i]; }); return true; } catch (e) { return false; } }
+  PS.forEach(function (i) { $(i).onchange = function () { savePS(); refreshPrint(); }; });
   $('pq-addb').onclick = function () { var d = designs.filter(function (x) { return String(x.id) === $('pq-add').value; })[0]; if (d) { pushQueue(d, 1); refreshPrint(); } };
 
   function drawQueue() {
@@ -557,30 +570,47 @@
   }
 
   /* builds the printable pages: {pw, ph, pages:[DOM], count, note} */
+  function cellNode(q, cut, rot, cw, ch) {
+    var iw = rot ? q.h : q.w, ih = rot ? q.w : q.h;
+    var c = document.createElement('div');
+    c.style.cssText = 'position:relative;flex:none;overflow:hidden;width:' + cw + 'mm;height:' + ch + 'mm';
+    var L = labelNode(q, cut), ox = (cw - iw) / 2, oy = (ch - ih) / 2;
+    L.style.position = 'absolute';
+    if (rot === 'cw') { L.style.transformOrigin = '0 0'; L.style.transform = 'rotate(90deg)'; L.style.left = (ox + iw) + 'mm'; L.style.top = oy + 'mm'; }
+    else if (rot === 'ccw') { L.style.transformOrigin = '0 0'; L.style.transform = 'rotate(-90deg)'; L.style.left = ox + 'mm'; L.style.top = (oy + ih) + 'mm'; }
+    else { L.style.left = ox + 'mm'; L.style.top = oy + 'mm'; }
+    c.appendChild(L); return c;
+  }
   function build() {
-    var first = queue[0]; var seq = [];
+    var first = queue[0], seq = [];
     queue.forEach(function (q) { if (!sameSetup(first, q)) return; for (var i = 0; i < q.qty; i++) seq.push(q); });
-    var w = first.w, h = first.h, gap = num($('pm-gap').value, first.gap), cut = $('pm-cut').checked, pages = [], pw, ph, note;
+    var rot = $('pm-rot').value === '0' ? '' : $('pm-rot').value;
+    var iw = rot ? first.h : first.w, ih = rot ? first.w : first.h;
+    var cw = num($('pm-cw').value, 0) || iw, ch = num($('pm-ch').value, 0) || ih;
+    var gap = Math.max(0, num($('pm-gap').value, first.gap)), rgap = Math.max(0, num($('pm-rgap').value, 0));
+    var sx = num($('pm-sx').value, 0), sy = num($('pm-sy').value, 0), cut = $('pm-cut').checked, pages = [], pw, ph, note;
     function mk(cls) { var d = document.createElement('div'); d.className = cls; return d; }
     if (mode === 'roll') {
       var cols = Math.max(1, Math.round(num($('pm-cols').value, first.cols)));
-      pw = r2(cols * w + (cols - 1) * gap); ph = h;
+      pw = r2(cols * cw + (cols - 1) * gap); ph = r2(ch + rgap);
       for (var i = 0; i < seq.length; i += cols) {
-        var pg = mk('pg'); pg.style.cssText = 'width:' + pw + 'mm;height:calc(' + ph + 'mm - 0.1mm);display:flex;gap:' + gap + 'mm;overflow:hidden;';
-        seq.slice(i, i + cols).forEach(function (q) { pg.appendChild(labelNode(q, cut)); });
-        pages.push(pg);
+        var pg = mk('pg'); pg.style.cssText = 'position:relative;width:' + pw + 'mm;height:calc(' + ph + 'mm - 0.1mm);overflow:hidden;';
+        var row = document.createElement('div'); row.style.cssText = 'position:absolute;left:' + sx + 'mm;top:' + sy + 'mm;display:flex;gap:' + gap + 'mm;';
+        seq.slice(i, i + cols).forEach(function (q) { row.appendChild(cellNode(q, cut, rot, cw, ch)); });
+        pg.appendChild(row); pages.push(pg);
       }
-      note = 'Paper: ' + pw + ' x ' + ph + ' mm (custom size) · ' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' · ' + seq.length + ' sticker' + (seq.length === 1 ? '' : 's');
+      note = 'Paper size to choose: ' + pw + ' x ' + ph + ' mm \u00b7 ' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' \u00b7 ' + seq.length + ' sticker' + (seq.length === 1 ? '' : 's');
     } else {
       var m = Math.max(0, num($('pm-margin').value, 5)); pw = 210; ph = 297;
-      var c = Math.floor((pw - 2 * m + gap) / (w + gap)), r = Math.floor((ph - 2 * m + gap) / (h + gap)), per = c * r;
+      var c = Math.floor((pw - 2 * m + gap) / (cw + gap)), r = Math.floor((ph - 2 * m + rgap) / (ch + rgap)), per = c * r;
       if (per < 1) return { pw: pw, ph: ph, pages: [], note: 'This sticker is bigger than an A4 page.' };
       for (var j = 0; j < seq.length; j += per) {
-        var pa = mk('pg'); pa.style.cssText = 'width:210mm;height:calc(297mm - 0.1mm);padding:' + m + 'mm;display:grid;grid-template-columns:repeat(' + c + ',' + w + 'mm);grid-auto-rows:' + h + 'mm;gap:' + gap + 'mm;align-content:start;justify-content:start;overflow:hidden;box-sizing:border-box;';
-        seq.slice(j, j + per).forEach(function (q) { pa.appendChild(labelNode(q, cut)); });
-        pages.push(pa);
+        var pa = mk('pg'); pa.style.cssText = 'position:relative;width:210mm;height:calc(297mm - 0.1mm);overflow:hidden;';
+        var grid = document.createElement('div'); grid.style.cssText = 'position:absolute;left:' + (m + sx) + 'mm;top:' + (m + sy) + 'mm;display:grid;grid-template-columns:repeat(' + c + ',' + cw + 'mm);grid-auto-rows:' + ch + 'mm;gap:' + rgap + 'mm ' + gap + 'mm;';
+        seq.slice(j, j + per).forEach(function (q) { grid.appendChild(cellNode(q, cut, rot, cw, ch)); });
+        pa.appendChild(grid); pages.push(pa);
       }
-      note = 'Paper: A4 · ' + c + ' x ' + r + ' = ' + per + ' stickers per sheet · ' + pages.length + ' sheet' + (pages.length === 1 ? '' : 's') + ' · ' + seq.length + ' sticker' + (seq.length === 1 ? '' : 's');
+      note = 'Paper: A4 \u00b7 ' + c + ' x ' + r + ' = ' + per + ' stickers per sheet \u00b7 ' + pages.length + ' sheet' + (pages.length === 1 ? '' : 's') + ' \u00b7 ' + seq.length + ' sticker' + (seq.length === 1 ? '' : 's');
     }
     return { pw: pw, ph: ph, pages: pages, note: note };
   }
