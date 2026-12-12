@@ -66,7 +66,7 @@ MIDDLEWARE = [
     "accounts.middleware.AuditMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-DATA_UPLOAD_MAX_MEMORY_SIZE = 
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
