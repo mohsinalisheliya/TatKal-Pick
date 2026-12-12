@@ -137,6 +137,8 @@
             <label><span class="st-lbl">Row gap mm</span><input id="pm-rgap" type="number" min="0" max="30" step="0.5" value="0" class="st-in"></label>
             <label><span class="st-lbl">Roll sticker width mm</span><input id="pm-cw" type="number" min="0" max="300" step="0.5" placeholder="auto" class="st-in"></label>
             <label><span class="st-lbl">Roll sticker height mm</span><input id="pm-ch" type="number" min="0" max="400" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Paper width mm</span><input id="pm-pw" type="number" min="0" max="300" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Paper height mm</span><input id="pm-ph" type="number" min="0" max="400" step="0.5" placeholder="auto" class="st-in"></label>
             <label><span class="st-lbl">Shift right mm</span><input id="pm-sx" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
             <label><span class="st-lbl">Shift down mm</span><input id="pm-sy" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
           </div>
@@ -546,7 +548,7 @@
     $('pm-mw').classList.toggle('hidden', m !== 'a4'); $('pm-cols').disabled = m === 'a4'; if (!quiet) refreshPrint();
   }
   $('pm-roll').onclick = function () { setMode('roll'); }; $('pm-a4').onclick = function () { setMode('a4'); };
-  var PS = ['pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
+  var PS = ['pm-pw', 'pm-ph', 'pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
   function savePS() { try { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); localStorage.setItem('st-print', JSON.stringify(o)); } catch (e) {} }
   function loadPS() { try { var o = JSON.parse(localStorage.getItem('st-print') || 'null'); if (!o) return false; PS.forEach(function (i) { if (o[i] === undefined) return; if ($(i).type === 'checkbox') $(i).checked = !!o[i]; else $(i).value = o[i]; }); return true; } catch (e) { return false; } }
   PS.forEach(function (i) { $(i).onchange = function () { savePS(); refreshPrint(); }; });
@@ -592,10 +594,12 @@
     function mk(cls) { var d = document.createElement('div'); d.className = cls; return d; }
     if (mode === 'roll') {
       var cols = Math.max(1, Math.round(num($('pm-cols').value, first.cols)));
-      pw = r2(cols * cw + (cols - 1) * gap); ph = r2(ch + rgap);
+      var cwid = r2(cols * cw + (cols - 1) * gap), chei = r2(ch + rgap);
+      pw = num($('pm-pw').value, 0) || cwid; ph = num($('pm-ph').value, 0) || chei;
+      var offx = r2((pw - cwid) / 2), offy = r2((ph - chei) / 2);
       for (var i = 0; i < seq.length; i += cols) {
         var pg = mk('pg'); pg.style.cssText = 'position:relative;width:' + pw + 'mm;height:calc(' + ph + 'mm - 0.1mm);overflow:hidden;';
-        var row = document.createElement('div'); row.style.cssText = 'position:absolute;left:' + sx + 'mm;top:' + sy + 'mm;display:flex;gap:' + gap + 'mm;';
+        var row = document.createElement('div'); row.style.cssText = 'position:absolute;left:' + r2(sx + offx) + 'mm;top:' + r2(sy + offy) + 'mm;display:flex;gap:' + gap + 'mm;';
         seq.slice(i, i + cols).forEach(function (q) { row.appendChild(cellNode(q, cut, rot, cw, ch)); });
         pg.appendChild(row); pages.push(pg);
       }
