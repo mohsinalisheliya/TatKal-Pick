@@ -1,0 +1,670 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}Sticker Print - Tatkal Pick{% endblock %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:wght@500;800&family=Montserrat:wght@500;800&family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  .st-panel{background:#fff;border:1px solid #e2e8f0;border-radius:1rem;color:#334155}
+  .dark .st-panel{background:#0f172a;border-color:#1e293b;color:#e2e8f0}
+  .st-h{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
+  .st-in{width:100%;height:2rem;border-radius:.6rem;border:1px solid #cbd5e1;background:#f8fafc;padding:0 .55rem;font-size:12px;font-weight:600;color:#0f172a;outline:none}
+  .dark .st-in{background:#020617;border-color:#334155;color:#f1f5f9}
+  .st-in:focus{border-color:#f59e0b}
+  textarea.st-in{height:auto;padding:.5rem .55rem;resize:vertical;line-height:1.3}
+  .st-lbl{display:block;font-size:10px;font-weight:700;color:#64748b;margin-bottom:.2rem}
+  .st-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;height:2.1rem;padding:0 .8rem;border-radius:.7rem;font-size:12px;font-weight:800;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;white-space:nowrap}
+  .dark .st-btn{background:#0f172a;border-color:#334155;color:#cbd5e1}
+  .st-btn:hover{border-color:#f59e0b;color:#d97706}
+  .st-btn.pri{background:#f59e0b;border-color:#f59e0b;color:#0f172a}
+  .st-btn.pri:hover{background:#fbbf24;color:#0f172a}
+  .st-btn.sm{height:1.8rem;padding:0 .55rem;font-size:11px}
+  .st-btn.on{background:#f59e0b22;border-color:#f59e0b;color:#d97706}
+  .st-btn:disabled{opacity:.4;cursor:not-allowed}
+  .st-stage{background:#e2e8f0;border-radius:1rem;overflow:auto;position:relative}
+  .dark .st-stage{background:#020617;border:1px solid #1e293b}
+  .st-item{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border-radius:.7rem;border:1px solid transparent;cursor:pointer;font-size:12px;font-weight:700}
+  .st-item:hover{background:#f1f5f9}.dark .st-item:hover{background:#1e293b}
+  .st-item.on{border-color:#f59e0b;background:#f59e0b14}
+  /* label + parts: the same CSS is used on screen and in the print window */
+  .st-board{position:relative;transform-origin:0 0;box-shadow:0 6px 24px rgba(15,23,42,.25)}
+  .st-ov{position:absolute;inset:0;pointer-events:none}
+  .st-hd{position:absolute;width:calc(var(--u,1px)*9);height:calc(var(--u,1px)*9);background:#fff;border:calc(var(--u,1px)*2) solid #f59e0b;border-radius:calc(var(--u,1px)*2);pointer-events:auto;transform:translate(-50%,-50%)}
+  .st-selbox{position:absolute;outline:calc(var(--u,1px)*1.5) solid #f59e0b;pointer-events:none}
+  .st-rh{position:absolute;left:50%;top:calc(var(--u,1px)*-24);width:calc(var(--u,1px)*11);height:calc(var(--u,1px)*11);margin-left:calc(var(--u,1px)*-5.5);border-radius:50%;background:#f59e0b;border:calc(var(--u,1px)*2) solid #fff;pointer-events:auto;cursor:grab}
+  .st-rh::after{content:'';position:absolute;left:50%;top:100%;width:calc(var(--u,1px)*1.5);height:calc(var(--u,1px)*13);margin-left:calc(var(--u,1px)*-.75);background:#f59e0b}
+  .st-edit .st-el{cursor:move}
+  .st-edit .st-el.line::after{content:'';position:absolute;left:0;right:0;top:-1.6mm;bottom:-1.6mm}
+  .st-edit .st-label.grid{background-image:linear-gradient(to right,rgba(0,0,0,.07) .12mm,transparent .12mm),linear-gradient(to bottom,rgba(0,0,0,.07) .12mm,transparent .12mm);background-size:5mm 5mm}
+  .st-pgprev{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);margin:0 auto 10px;position:relative}
+</style>
+
+<div class="flex flex-col gap-3 lg:h-[calc(100vh-2.5rem)]">
+  <!-- header -->
+  <header class="st-panel p-3 flex flex-wrap items-end gap-3 shrink-0">
+    <div class="flex items-center gap-3 mr-2">
+      <span class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-lg"><i class="fa-solid fa-tags"></i></span>
+      <div><h1 class="text-lg font-black tracking-tight text-slate-900 dark:text-white leading-tight">Sticker Print</h1>
+        <p class="text-[11px] text-slate-500">Any size, any text or image</p></div>
+    </div>
+    <label class="w-44"><span class="st-lbl">Sticker name</span><input id="f-name" class="st-in" maxlength="120"></label>
+    <label class="w-56"><span class="st-lbl">Size</span><select id="f-preset" class="st-in"></select></label>
+    <label class="w-20"><span class="st-lbl">Width mm</span><input id="f-w" type="number" min="5" max="300" step="0.5" class="st-in"></label>
+    <label class="w-20"><span class="st-lbl">Height mm</span><input id="f-h" type="number" min="5" max="400" step="0.5" class="st-in"></label>
+    <label class="w-20" title="How many stickers sit side by side on the roll"><span class="st-lbl">Across</span><input id="f-cols" type="number" min="1" max="8" step="1" class="st-in"></label>
+    <label class="w-20"><span class="st-lbl">Gap mm</span><input id="f-gap" type="number" min="0" max="30" step="0.5" class="st-in"></label>
+    <div class="flex-1"></div>
+    <span id="dirty" class="hidden text-[11px] font-bold text-amber-600 self-center"><i class="fa-solid fa-circle text-[7px] mr-1"></i>Unsaved</span>
+    <button id="b-undo" class="st-btn" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i></button>
+    <button id="b-redo" class="st-btn" title="Redo (Ctrl+Y)"><i class="fa-solid fa-rotate-right"></i></button>
+    <button id="b-copy" class="st-btn" title="Keep the original and save this as a new sticker"><i class="fa-regular fa-copy"></i> Save as new</button>
+    <button id="b-save" class="st-btn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+    <button id="b-print" class="st-btn pri"><i class="fa-solid fa-print"></i> Print</button>
+  </header>
+
+  <div class="grid lg:grid-cols-[232px_minmax(0,1fr)_292px] gap-3 flex-1 min-h-0">
+    <!-- left -->
+    <aside class="st-panel p-3 flex flex-col gap-3 min-h-0 overflow-y-auto">
+      <div>
+        <div class="st-h mb-2">Add to sticker</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="a-text" class="st-btn"><i class="fa-solid fa-font"></i> Text</button>
+          <button id="a-image" class="st-btn"><i class="fa-solid fa-image"></i> Image</button>
+          <button id="a-line" class="st-btn"><i class="fa-solid fa-minus"></i> Line</button>
+          <button id="a-rect" class="st-btn"><i class="fa-regular fa-square"></i> Box</button>
+        </div>
+        <input id="a-file" type="file" accept="image/*" class="hidden">
+      </div>
+      <div class="flex-1 min-h-0 flex flex-col">
+        <div class="flex items-center justify-between mb-2"><div class="st-h">Saved stickers</div>
+          <button id="b-new" class="st-btn sm"><i class="fa-solid fa-plus"></i> New</button></div>
+        <div id="saved" class="space-y-1 overflow-y-auto flex-1"></div>
+        <button id="b-examples" class="st-btn sm mt-2 w-full"><i class="fa-solid fa-wand-magic-sparkles"></i> Add Velfira examples</button>
+      </div>
+    </aside>
+
+    <!-- stage -->
+    <section class="min-h-[420px] min-w-0 flex flex-col gap-2">
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <span class="st-h">Zoom</span>
+        <input id="z" type="range" min="1" max="12" step="0.25" value="4" class="w-40 accent-amber-500">
+        <span id="zv" class="text-[11px] font-bold text-slate-500 w-10"></span>
+        <button id="b-fit" class="st-btn sm">Fit</button>
+        <label class="st-btn sm cursor-pointer"><input id="o-grid" type="checkbox" class="accent-amber-500"> Grid</label>
+        <label class="st-btn sm cursor-pointer"><input id="o-snap" type="checkbox" checked class="accent-amber-500"> Snap 0.5 mm</label>
+        <span class="text-[11px] text-slate-500 ml-auto hidden md:inline">Drag to move &middot; corners to resize &middot; arrows nudge &middot; Del removes</span>
+      </div>
+      <div id="stage" class="st-stage st-edit flex-1"><div id="board-wrap"></div></div>
+    </section>
+
+    <!-- right -->
+    <aside class="st-panel p-3 flex flex-col gap-3 min-h-0 overflow-y-auto">
+      <div><div class="st-h mb-2">Parts</div><div id="layers" class="space-y-1"></div></div>
+      <div id="props"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- print window -->
+<div id="pm" class="hidden fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4">
+  <div class="st-panel w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+      <h2 class="font-black text-base text-slate-900 dark:text-white"><i class="fa-solid fa-print text-amber-500 mr-2"></i>Print stickers</h2>
+      <button id="pm-x" class="st-btn sm"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="grid md:grid-cols-[360px_minmax(0,1fr)] gap-4 p-4 overflow-y-auto">
+      <div class="space-y-4">
+        <div>
+          <div class="st-h mb-2">What to print</div>
+          <div id="pq" class="space-y-2"></div>
+          <div class="flex gap-2 mt-2">
+            <select id="pq-add" class="st-in flex-1"></select>
+            <button id="pq-addb" class="st-btn sm"><i class="fa-solid fa-plus"></i> Add</button>
+          </div>
+          <p id="pq-warn" class="hidden text-[11px] font-bold text-rose-500 mt-2"></p>
+          <p class="text-[11px] text-slate-500 mt-2">Different stickers go side by side in order, e.g. 1 &times; Your Review + 1 &times; Hey Cutie on a 2-across roll.</p>
+        </div>
+        <div>
+          <div class="st-h mb-2">Paper</div>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <button id="pm-roll" class="st-btn">Label roll</button>
+            <button id="pm-a4" class="st-btn">A4 sheet</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label><span class="st-lbl">Across</span><input id="pm-cols" type="number" min="1" max="8" class="st-in"></label>
+            <label><span class="st-lbl">Gap mm</span><input id="pm-gap" type="number" min="0" max="30" step="0.5" class="st-in"></label>
+            <label id="pm-mw" class="hidden"><span class="st-lbl">Margin mm</span><input id="pm-margin" type="number" min="0" max="30" step="0.5" value="5" class="st-in"></label>
+          </div>
+          <div class="st-h mt-3 mb-2">Fit to your roll</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label><span class="st-lbl">Turn design</span><select id="pm-rot" class="st-in"><option value="0">Don't turn</option><option value="cw">Turn 90&deg; right</option><option value="ccw">Turn 90&deg; left</option></select></label>
+            <label><span class="st-lbl">Row gap mm</span><input id="pm-rgap" type="number" min="0" max="30" step="0.5" value="0" class="st-in"></label>
+            <label><span class="st-lbl">Roll sticker width mm</span><input id="pm-cw" type="number" min="0" max="300" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Roll sticker height mm</span><input id="pm-ch" type="number" min="0" max="400" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Paper width mm</span><input id="pm-pw" type="number" min="0" max="300" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Paper height mm</span><input id="pm-ph" type="number" min="0" max="400" step="0.5" placeholder="auto" class="st-in"></label>
+            <label><span class="st-lbl">Shift right mm</span><input id="pm-sx" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
+            <label><span class="st-lbl">Shift down mm</span><input id="pm-sy" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
+          </div>
+          <label class="flex items-center gap-2 mt-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="pm-cut" type="checkbox" class="accent-amber-500"> Draw a thin cut line round each sticker</label>
+          <p id="pm-info" class="text-xs font-bold text-slate-700 dark:text-slate-200 mt-3"></p>
+        </div>
+        <div class="text-[11px] text-slate-500 leading-relaxed rounded-xl bg-amber-500/10 border border-amber-500/30 p-3">
+          In the print window pick your label printer, set <b>paper size</b> to the size shown above, <b>margins: None</b> and <b>scale: 100%</b>.
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="st-h mb-2">Preview</div>
+        <div id="pv" class="rounded-xl bg-slate-200 dark:bg-slate-950 p-3 overflow-auto max-h-[56vh]"></div>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+      <button id="pm-close" class="st-btn">Close</button>
+      <button id="pm-go" class="st-btn pri"><i class="fa-solid fa-print"></i> Print now</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl"></div>
+{{ designs|json_script:"st-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); };
+  var DATA = JSON.parse($('st-data').textContent);
+  var URL_SAVE = "{% url 'sticker_save' %}", URL_DEL = "{% url 'sticker_delete' %}", URL_EX = "{% url 'sticker_examples' %}";
+  var CSRF = "{{ csrf_token }}";
+
+  var FONTS = {
+    serif:   ['Serif (Cambria)', "Cambria,'Noto Serif',Georgia,serif"],
+    sans:    ['Sans (Arial)', "Arial,Helvetica,sans-serif"],
+    modern:  ['Modern (Montserrat)', "Montserrat,Arial,sans-serif"],
+    elegant: ['Elegant (Playfair)', "'Playfair Display',Georgia,serif"],
+    script:  ['Script (Dancing)', "'Dancing Script','Brush Script MT',cursive"],
+    mono:    ['Mono (Consolas)', "Consolas,'Courier New',monospace"]
+  };
+  var PRESETS = [
+    ['50 x 25 mm - 2 across (100 mm roll)', 50, 25, 2, 0], ['50 x 25 mm - single', 50, 25, 1, 0],
+    ['38 x 25 mm - 3 across', 38, 25, 3, 2], ['40 x 30 mm', 40, 30, 1, 0], ['50 x 50 mm', 50, 50, 1, 0],
+    ['75 x 50 mm', 75, 50, 1, 0], ['100 x 50 mm', 100, 50, 1, 0], ['100 x 100 mm', 100, 100, 1, 0],
+    ['100 x 150 mm (shipping label)', 100, 150, 1, 0], ['22 x 10 mm jewellery tag', 22, 10, 1, 0]
+  ];
+
+  /* ---------- shared label CSS (screen + print window) ---------- */
+  var LABEL_CSS =
+    '.st-label{position:relative;background:#fff;overflow:hidden;flex:none;box-sizing:border-box}' +
+    '.st-el{position:absolute;box-sizing:border-box}' +
+    '.st-txt{white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.st-label.cut{outline:.1mm dashed #777;outline-offset:-.1mm}';
+  var sty = document.createElement('style'); sty.textContent = LABEL_CSS; document.head.appendChild(sty);
+
+  /* ---------- state ---------- */
+  var designs = DATA.slice();
+  var S = blank();
+  var sel = null, hist = [], redo = [], saved = '';
+  var queue = [];
+  var mode = 'roll';
+
+  function blank() { return { id: null, name: 'New sticker', w: 50, h: 25, cols: 2, gap: 0, els: [] }; }
+  function uid() { return 'e' + Math.random().toString(36).slice(2, 8); }
+  function snap() { return JSON.stringify({ name: S.name, w: S.w, h: S.h, cols: S.cols, gap: S.gap, els: S.els }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function num(v, d) { v = parseFloat(v); return isFinite(v) ? v : d; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.add('hidden'); }, 2600); }
+  function getEl(id) { for (var i = 0; i < S.els.length; i++) if (S.els[i].id === id) return S.els[i]; return null; }
+
+  function commit() {
+    var s = snap();
+    if (hist.length && hist[hist.length - 1] === s) return;
+    hist.push(s); if (hist.length > 80) hist.shift(); redo = [];
+    markDirty();
+  }
+  function restore(s) {
+    var o = JSON.parse(s); S.name = o.name; S.w = o.w; S.h = o.h; S.cols = o.cols; S.gap = o.gap; S.els = o.els;
+    if (sel && !getEl(sel)) sel = null; syncHead(); draw(); props(); layers(); markDirty();
+  }
+  function undo() { if (hist.length > 1) { redo.push(hist.pop()); restore(hist[hist.length - 1]); } }
+  function redoit() { if (redo.length) { var s = redo.pop(); hist.push(s); restore(s); } }
+  function markDirty() { $('dirty').classList.toggle('hidden', snap() === saved); }
+
+  /* ---------- parts -> DOM ---------- */
+  function elNode(e) {
+    var d = document.createElement('div'); d.className = 'st-el ' + e.type; d.dataset.id = e.id;
+    var s = d.style; s.left = e.x + 'mm'; s.top = e.y + 'mm'; s.width = e.w + 'mm'; s.height = e.h + 'mm';
+    if (e.rot) s.transform = 'rotate(' + e.rot + 'deg)';
+    if (e.type === 'text') {
+      s.fontFamily = (FONTS[e.font] || FONTS.serif)[1]; s.fontSize = e.size + 'pt';
+      s.fontWeight = e.bold ? 700 : 400; s.fontStyle = e.italic ? 'italic' : 'normal';
+      s.textDecoration = e.underline ? 'underline' : 'none'; s.color = e.color; s.textAlign = e.align;
+      s.letterSpacing = (e.ls || 0) + 'pt'; s.lineHeight = e.lh || 1.15;
+      s.display = 'flex'; s.flexDirection = 'column';
+      s.justifyContent = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[e.valign || 'top'];
+      var t = document.createElement('div'); t.className = 'st-txt'; t.textContent = e.text; d.appendChild(t);
+    } else if (e.type === 'image') {
+      var im = document.createElement('img'); im.src = e.src; im.draggable = false;
+      im.style.cssText = 'display:block;width:100%;height:100%;object-fit:' + (e.fit || 'contain') + (e.bw ? ';filter:grayscale(1) contrast(1.8)' : '');
+      d.appendChild(im);
+    } else if (e.type === 'line') {
+      s.background = e.color;
+    } else if (e.type === 'rect') {
+      s.border = (e.thick || 0.3) + 'mm solid ' + e.color; s.borderRadius = (e.radius || 0) + 'mm';
+    }
+    return d;
+  }
+  function labelNode(des, cut) {
+    var L = document.createElement('div'); L.className = 'st-label' + (cut ? ' cut' : '');
+    L.style.width = des.w + 'mm'; L.style.height = des.h + 'mm';
+    des.els.forEach(function (e) { L.appendChild(elNode(e)); });
+    return L;
+  }
+
+  /* ---------- editor stage ---------- */
+  var zoom = 4, board, label, ov;
+  function draw() {
+    var wrap = $('board-wrap'); wrap.innerHTML = '';
+    board = document.createElement('div'); board.className = 'st-board';
+    board.style.width = S.w + 'mm'; board.style.height = S.h + 'mm';
+    board.style.transform = 'scale(' + zoom + ')';
+    label = labelNode(S); if ($('o-grid').checked) label.classList.add('grid');
+    ov = document.createElement('div'); ov.className = 'st-ov'; ov.style.setProperty('--u', (1 / zoom) + 'px');
+    board.appendChild(label); board.appendChild(ov);
+    var bw = document.createElement('div'); bw.style.cssText = 'margin:28px;width:' + (S.w * zoom) + 'mm;height:' + (S.h * zoom) + 'mm';
+    bw.appendChild(board); wrap.appendChild(bw);
+    wrap.style.display = 'inline-block'; wrap.style.minWidth = '100%';
+    $('zv').textContent = Math.round(zoom * 100) + '%';
+    overlay();
+  }
+  function overlay() {
+    ov.innerHTML = '';
+    var e = sel && getEl(sel); if (!e) return;
+    var b = document.createElement('div'); b.className = 'st-selbox';
+    b.style.cssText += 'left:' + e.x + 'mm;top:' + e.y + 'mm;width:' + e.w + 'mm;height:' + e.h + 'mm;' + (e.rot ? 'transform:rotate(' + e.rot + 'deg);' : '');
+    var rh = document.createElement('div'); rh.className = 'st-rh'; rh.title = 'Drag to turn (Shift = 1 degree steps)'; b.appendChild(rh);
+    ov.appendChild(b);
+    if (e.rot) return;
+    [['nw', 0, 0], ['ne', 1, 0], ['sw', 0, 1], ['se', 1, 1]].forEach(function (h) {
+      var d = document.createElement('div'); d.className = 'st-hd'; d.dataset.h = h[0];
+      d.style.left = (e.x + e.w * h[1]) + 'mm'; d.style.top = (e.y + e.h * h[2]) + 'mm';
+      d.style.cursor = (h[0] === 'nw' || h[0] === 'se') ? 'nwse-resize' : 'nesw-resize';
+      ov.appendChild(d);
+    });
+  }
+  function refreshNode(e) {
+    var old = label.querySelector('[data-id="' + e.id + '"]'); var n = elNode(e);
+    if (old) label.replaceChild(n, old); else label.appendChild(n);
+  }
+
+  /* drag / resize */
+  var drag = null;
+  $('stage').addEventListener('pointerdown', function (ev) {
+    var hd = ev.target.closest && ev.target.closest('.st-hd');
+    var node = ev.target.closest && ev.target.closest('.st-el');
+    var rh = ev.target.closest && ev.target.closest('.st-rh');
+    if (!hd && !node && !rh) { if (ev.target.closest('.st-board') || ev.target.id === 'stage' || ev.target.id === 'board-wrap') { sel = null; overlay(); props(); layers(); } return; }
+    ev.preventDefault();
+    var id = (hd || rh) ? sel : node.dataset.id; var e = getEl(id); if (!e) return;
+    if (sel !== id) { sel = id; overlay(); props(); layers(); }
+    var ppm = board.getBoundingClientRect().width / S.w;
+    drag = { mode: rh ? 'rot' : hd ? hd.dataset.h : 'move', sx: ev.clientX, sy: ev.clientY, ppm: ppm, o: { x: e.x, y: e.y, w: e.w, h: e.h }, id: id, moved: false };
+    try { $('stage').setPointerCapture(ev.pointerId); } catch (x) {}
+  });
+  $('stage').addEventListener('pointermove', function (ev) {
+    if (!drag) return; var e = getEl(drag.id); if (!e) return;
+    var dx = (ev.clientX - drag.sx) / drag.ppm, dy = (ev.clientY - drag.sy) / drag.ppm, o = drag.o;
+    var sn = $('o-snap').checked ? function (v) { return Math.round(v * 2) / 2; } : r2;
+    if (Math.abs(dx) + Math.abs(dy) > 0.05) drag.moved = true;
+    if (drag.mode === 'rot') {
+      var br = board.getBoundingClientRect();
+      var cx = br.left + (o.x + o.w / 2) * drag.ppm, cy = br.top + (o.y + o.h / 2) * drag.ppm;
+      var ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90;
+      var stp = ev.shiftKey ? 1 : ($('o-snap').checked ? 5 : 1);
+      e.rot = nrm(Math.round(ang / stp) * stp); drag.moved = true;
+    }
+    else if (drag.mode === 'move') { e.x = sn(o.x + dx); e.y = sn(o.y + dy); }
+    else {
+      var m = drag.mode, x = o.x, y = o.y, w = o.w, h = o.h;
+      if (m.indexOf('e') >= 0) w = o.w + dx; if (m.indexOf('s') >= 0) h = o.h + dy;
+      if (m.indexOf('w') >= 0) { w = o.w - dx; x = o.x + dx; } if (m.indexOf('n') >= 0) { h = o.h - dy; y = o.y + dy; }
+      if (e.type === 'image' && e.lock !== false) { var ar = o.w / o.h; h = w / ar; if (m.indexOf('n') >= 0) y = o.y + o.h - h; }
+      w = Math.max(1, sn(w)); h = Math.max(e.type === 'line' ? 0.1 : 1, e.type === 'image' && e.lock !== false ? r2(h) : sn(h));
+      if (m.indexOf('w') >= 0) x = o.x + o.w - w; if (m.indexOf('n') >= 0) y = o.y + o.h - h;
+      e.x = r2(x); e.y = r2(y); e.w = w; e.h = h;
+    }
+    refreshNode(e); overlay(); syncNums(e);
+  });
+  function endDrag() { if (drag) { var mv = drag.moved; drag = null; if (mv) commit(); } }
+  $('stage').addEventListener('pointerup', endDrag); $('stage').addEventListener('pointercancel', endDrag);
+  $('stage').addEventListener('dblclick', function (ev) {
+    var node = ev.target.closest && ev.target.closest('.st-el'); if (node && getEl(node.dataset.id).type === 'text') { var t = $('p-text'); if (t) { t.focus(); t.select(); } }
+  });
+
+  /* ---------- adding parts ---------- */
+  function add(e) { e.id = uid(); e.rot = 0; S.els.push(e); sel = e.id; draw(); props(); layers(); commit(); return e; }
+  $('a-text').onclick = function () {
+    add({ type: 'text', x: 2, y: 2, w: Math.max(8, r2(S.w - 4)), h: Math.min(10, r2(S.h - 4)), text: 'Your text', font: 'serif', size: 8, bold: true, italic: false, underline: false, align: 'left', valign: 'top', color: '#000000', ls: 0, lh: 1.15 });
+  };
+  $('a-line').onclick = function () { add({ type: 'line', x: 2, y: r2(S.h / 2), w: r2(S.w - 4), h: 0.3, color: '#000000' }); };
+  $('a-rect').onclick = function () { add({ type: 'rect', x: 1, y: 1, w: r2(S.w - 2), h: r2(S.h - 2), color: '#000000', thick: 0.3, radius: 0 }); };
+  $('a-image').onclick = function () { pickImage(null); };
+  var pickFor = null;
+  function pickImage(forId) { pickFor = forId; $('a-file').value = ''; $('a-file').click(); }
+  $('a-file').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var max = 1400, sc = Math.min(1, max / Math.max(im.width, im.height));
+        var c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        var src = /png|gif|webp|svg/i.test(f.type) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
+        var ar = c.width / c.height;
+        if (pickFor && getEl(pickFor)) { var e = getEl(pickFor); e.src = src; refreshNode(e); commit(); toast('Image replaced'); return; }
+        var w = Math.min(S.w - 2, (S.h - 2) * ar), h = w / ar;
+        add({ type: 'image', x: r2((S.w - w) / 2), y: r2((S.h - h) / 2), w: r2(w), h: r2(h), src: src, fit: 'contain', bw: false, lock: true });
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+
+  /* ---------- parts list + properties ---------- */
+  var ICON = { text: 'fa-font', image: 'fa-image', line: 'fa-minus', rect: 'fa-square' };
+  function layers() {
+    var box = $('layers'); box.innerHTML = '';
+    if (!S.els.length) { box.innerHTML = '<div class="text-xs text-slate-400 py-2">Nothing yet. Use the buttons on the left to add text, an image, a line or a box.</div>'; return; }
+    S.els.slice().reverse().forEach(function (e) {
+      var d = document.createElement('div'); d.className = 'st-item' + (e.id === sel ? ' on' : '');
+      var nm = e.type === 'text' ? (e.text || '').split('\n')[0].slice(0, 22) || 'Text' : e.type === 'image' ? 'Image' : e.type === 'line' ? 'Line' : 'Box';
+      d.innerHTML = '<i class="fa-solid ' + ICON[e.type] + ' text-amber-500 w-4 text-center"></i><span class="truncate"></span>';
+      d.querySelector('span').textContent = nm;
+      d.onclick = function () { sel = e.id; overlay(); props(); layers(); };
+      box.appendChild(d);
+    });
+  }
+  function fld(label, key, val, opt) {
+    opt = opt || {};
+    return '<label class="' + (opt.cls || '') + '"><span class="st-lbl">' + label + '</span><input class="st-in" data-k="' + key + '" type="' + (opt.type || 'number') + '" value="' + val + '"' + (opt.step ? ' step="' + opt.step + '"' : ' step="0.5"') + (opt.min !== undefined ? ' min="' + opt.min + '"' : '') + '></label>';
+  }
+  function seg(key, cur, items) {
+    return '<div class="flex gap-1">' + items.map(function (it) { return '<button type="button" class="st-btn sm flex-1 ' + (cur === it[0] ? 'on' : '') + '" data-seg="' + key + '" data-v="' + it[0] + '" title="' + it[2] + '"><i class="fa-solid ' + it[1] + '"></i></button>'; }).join('') + '</div>';
+  }
+  function props() {
+    var p = $('props'), e = sel && getEl(sel);
+    if (!e) {
+      p.innerHTML = '<div class="st-h mb-2">Tips</div><ul class="text-xs text-slate-500 space-y-1.5 list-disc pl-4"><li>Pick a <b>size</b> at the top, then add text or images.</li><li>Click a part to edit it. Drag corners to resize.</li><li>Images can be any logo or picture. For thermal printers tick <b>Black &amp; white</b>.</li><li><b>Save</b> keeps the sticker so you can print it again, or print different stickers together from <b>Print</b>.</li></ul>';
+      return;
+    }
+    var h = '<div class="st-h mb-2">' + ({ text: 'Text', image: 'Image', line: 'Line', rect: 'Box' }[e.type]) + ' settings</div><div class="space-y-3">';
+    if (e.type === 'text') {
+      h += '<label><span class="st-lbl">Text</span><textarea id="p-text" rows="4" class="st-in" data-k="text" data-str="1"></textarea></label>';
+      h += '<label><span class="st-lbl">Font</span><select class="st-in" data-k="font" data-str="1">' + Object.keys(FONTS).map(function (k) { return '<option value="' + k + '"' + (e.font === k ? ' selected' : '') + '>' + FONTS[k][0] + '</option>'; }).join('') + '</select></label>';
+      h += '<div class="grid grid-cols-3 gap-2">' + fld('Size pt', 'size', e.size, { step: 0.5, min: 1 }) + fld('Spacing', 'ls', e.ls || 0, { step: 0.1 }) + fld('Line', 'lh', e.lh || 1.15, { step: 0.05, min: 0.5 }) + '</div>';
+      h += '<div class="flex gap-1">' +
+        ['bold|fa-bold|Bold', 'italic|fa-italic|Italic', 'underline|fa-underline|Underline'].map(function (s) { s = s.split('|'); return '<button type="button" class="st-btn sm flex-1 ' + (e[s[0]] ? 'on' : '') + '" data-tog="' + s[0] + '" title="' + s[2] + '"><i class="fa-solid ' + s[1] + '"></i></button>'; }).join('') +
+        '<input type="color" data-k="color" data-str="1" value="' + e.color + '" class="h-[1.8rem] w-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer" title="Colour"></div>';
+      h += seg('align', e.align, [['left', 'fa-align-left', 'Left'], ['center', 'fa-align-center', 'Centre'], ['right', 'fa-align-right', 'Right']]);
+      h += seg('valign', e.valign || 'top', [['top', 'fa-arrow-up', 'Top'], ['middle', 'fa-grip-lines', 'Middle'], ['bottom', 'fa-arrow-down', 'Bottom']]);
+    }
+    if (e.type === 'image') {
+      h += '<button type="button" id="p-repl" class="st-btn sm w-full"><i class="fa-solid fa-image"></i> Replace image</button>';
+      h += '<label><span class="st-lbl">Fit</span><select class="st-in" data-k="fit" data-str="1"><option value="contain"' + (e.fit === 'contain' ? ' selected' : '') + '>Fit inside</option><option value="cover"' + (e.fit === 'cover' ? ' selected' : '') + '>Fill (crop)</option><option value="fill"' + (e.fit === 'fill' ? ' selected' : '') + '>Stretch</option></select></label>';
+      h += '<label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input type="checkbox" data-chk="bw" class="accent-amber-500"' + (e.bw ? ' checked' : '') + '> Black &amp; white (thermal printer)</label>';
+      h += '<label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input type="checkbox" data-chk="lock" class="accent-amber-500"' + (e.lock !== false ? ' checked' : '') + '> Keep shape when resizing</label>';
+    }
+    if (e.type === 'line' || e.type === 'rect') {
+      h += '<div class="grid grid-cols-2 gap-2"><label><span class="st-lbl">Colour</span><input type="color" data-k="color" data-str="1" value="' + e.color + '" class="h-8 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer"></label>' +
+        (e.type === 'rect' ? fld('Border mm', 'thick', e.thick || 0.3, { step: 0.1, min: 0.1 }) + fld('Corner mm', 'radius', e.radius || 0, { step: 0.5, min: 0 }) : '') + '</div>';
+    }
+    h += '<div class="st-h pt-1">Position &amp; size (mm)</div><div class="grid grid-cols-2 gap-2">' + fld('X', 'x', e.x) + fld('Y', 'y', e.y) + fld('Width', 'w', e.w, { min: 0.5 }) + fld('Height', 'h', e.h, { min: 0.1 }) + fld('Rotate &deg;', 'rot', e.rot || 0, { step: 1 }) + '</div>';
+    h += '<div class="grid grid-cols-4 gap-1"><button type="button" class="st-btn sm" data-act="rl" title="Turn left 90 degrees (Shift+R)"><i class="fa-solid fa-rotate-left"></i> 90</button><button type="button" class="st-btn sm" data-act="rr" title="Turn right 90 degrees (R)"><i class="fa-solid fa-rotate-right"></i> 90</button><button type="button" class="st-btn sm" data-act="r180" title="Upside down">180</button><button type="button" class="st-btn sm" data-act="r0" title="Straight again">0&deg;</button></div>';
+    h += '<div class="grid grid-cols-2 gap-2"><button type="button" class="st-btn sm" data-act="ch"><i class="fa-solid fa-arrows-left-right"></i> Centre &harr;</button><button type="button" class="st-btn sm" data-act="cv"><i class="fa-solid fa-arrows-up-down"></i> Centre &updownarrow;</button>' +
+      '<button type="button" class="st-btn sm" data-act="up"><i class="fa-solid fa-layer-group"></i> Bring front</button><button type="button" class="st-btn sm" data-act="down"><i class="fa-solid fa-layer-group"></i> Send back</button>' +
+      '<button type="button" class="st-btn sm" data-act="dup"><i class="fa-regular fa-copy"></i> Duplicate</button><button type="button" class="st-btn sm" data-act="del" style="color:#e11d48"><i class="fa-solid fa-trash"></i> Delete</button></div></div>';
+    p.innerHTML = h;
+    var t = $('p-text'); if (t) t.value = e.text;
+    var rp = $('p-repl'); if (rp) rp.onclick = function () { pickImage(e.id); };
+  }
+  function syncNums(e) {
+    ['x', 'y', 'w', 'h', 'rot'].forEach(function (k) { var i = $('props').querySelector('[data-k="' + k + '"]'); if (i && document.activeElement !== i) i.value = e[k]; });
+  }
+  $('props').addEventListener('input', function (ev) {
+    var t = ev.target, k = t.dataset.k; if (!k) return; var e = getEl(sel); if (!e) return;
+    e[k] = t.dataset.str ? t.value : num(t.value, e[k]);
+    refreshNode(e); overlay(); if (k === 'text') layers(); markDirty();
+  });
+  $('props').addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.dataset.chk) { var e = getEl(sel); e[t.dataset.chk] = t.checked; refreshNode(e); commit(); return; }
+    if (t.dataset.k) commit();
+  });
+  $('props').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return; var e = getEl(sel); if (!e) return;
+    if (b.dataset.tog) { e[b.dataset.tog] = !e[b.dataset.tog]; refreshNode(e); props(); commit(); }
+    else if (b.dataset.seg) { e[b.dataset.seg] = b.dataset.v; refreshNode(e); props(); commit(); }
+    else if (b.dataset.act) act(b.dataset.act, e);
+  });
+  function nrm(v) { v = ((v % 360) + 360) % 360; return v > 180 ? v - 360 : v; }
+  function act(a, e) {
+    var i = S.els.indexOf(e);
+    if (a === 'ch') e.x = r2((S.w - e.w) / 2);
+    if (a === 'cv') e.y = r2((S.h - e.h) / 2);
+    if (a === 'up') { S.els.splice(i, 1); S.els.push(e); }
+    if (a === 'down') { S.els.splice(i, 1); S.els.unshift(e); }
+    if (a === 'dup') { var c = clone(e); c.id = uid(); c.x = r2(c.x + 2); c.y = r2(c.y + 2); S.els.push(c); sel = c.id; }
+    if (a === 'del') { S.els.splice(i, 1); sel = null; }
+    if (a === 'rl') e.rot = nrm((e.rot || 0) - 90);
+    if (a === 'rr') e.rot = nrm((e.rot || 0) + 90);
+    if (a === 'r180') e.rot = nrm((e.rot || 0) + 180);
+    if (a === 'r0') e.rot = 0;
+    draw(); props(); layers(); commit();
+  }
+  document.addEventListener('keydown', function (ev) {
+    var tag = (ev.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if ($('pm').classList.contains('hidden') === false) { if (ev.key === 'Escape') closePrint(); return; }
+    var mod = ev.ctrlKey || ev.metaKey;
+    if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); save(); return; }
+    if (mod && ev.key.toLowerCase() === 'p') { ev.preventDefault(); openPrint(); return; }
+    if (typing) return;
+    if (mod && ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); return; }
+    if (mod && ev.key.toLowerCase() === 'y') { ev.preventDefault(); redoit(); return; }
+    var e = sel && getEl(sel); if (!e) return;
+    if (mod && ev.key.toLowerCase() === 'd') { ev.preventDefault(); act('dup', e); return; }
+    if (!mod && ev.key.toLowerCase() === 'r') { ev.preventDefault(); act(ev.shiftKey ? 'rl' : 'rr', e); return; }
+    if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); act('del', e); return; }
+    var st = ev.shiftKey ? 2 : 0.5, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[ev.key];
+    if (mv) { ev.preventDefault(); e.x = r2(e.x + mv[0]); e.y = r2(e.y + mv[1]); refreshNode(e); overlay(); syncNums(e); clearTimeout(act.t); act.t = setTimeout(commit, 400); }
+  });
+
+  /* ---------- header: name / size ---------- */
+  var pre = $('f-preset');
+  pre.innerHTML = PRESETS.map(function (p, i) { return '<option value="' + i + '">' + p[0] + '</option>'; }).join('') + '<option value="c">Custom size</option>';
+  function syncHead() {
+    $('f-name').value = S.name; $('f-w').value = S.w; $('f-h').value = S.h; $('f-cols').value = S.cols; $('f-gap').value = S.gap;
+    var m = 'c'; PRESETS.forEach(function (p, i) { if (p[1] === S.w && p[2] === S.h && p[3] === S.cols && p[4] === S.gap) m = i; });
+    pre.value = m;
+  }
+  pre.onchange = function () {
+    if (pre.value === 'c') return; var p = PRESETS[+pre.value]; S.w = p[1]; S.h = p[2]; S.cols = p[3]; S.gap = p[4];
+    syncHead(); draw(); fit(); commit();
+  };
+  [['f-w', 'w', 5, 300], ['f-h', 'h', 5, 400], ['f-cols', 'cols', 1, 8], ['f-gap', 'gap', 0, 30]].forEach(function (a) {
+    $(a[0]).onchange = function () { S[a[1]] = Math.max(a[2], Math.min(a[3], num(this.value, S[a[1]]))); if (a[1] === 'cols') S.cols = Math.round(S.cols); syncHead(); draw(); commit(); };
+  });
+  $('f-name').oninput = function () { S.name = this.value; markDirty(); };
+  $('f-name').onchange = function () { commit(); };
+
+  /* ---------- zoom ---------- */
+  $('z').oninput = function () { zoom = +this.value; draw(); };
+  function fit() {
+    var st = $('stage'); var aw = st.clientWidth - 70, ah = st.clientHeight - 70;
+    var z = Math.min(aw / (S.w * 3.7795), ah / (S.h * 3.7795)); z = Math.max(1, Math.min(12, Math.floor(z * 4) / 4));
+    zoom = z; $('z').value = z; draw();
+  }
+  $('b-fit').onclick = fit; $('o-grid').onchange = draw;
+  window.addEventListener('resize', function () { if (!window._fitT) window._fitT = setTimeout(function () { window._fitT = null; fit(); }, 200); });
+
+  /* ---------- saved list ---------- */
+  function renderSaved() {
+    var box = $('saved'); box.innerHTML = '';
+    if (!designs.length) { box.innerHTML = '<div class="text-xs text-slate-400 py-2">No saved stickers yet. Design one and press <b>Save</b>, or add the Velfira examples.</div>'; }
+    designs.forEach(function (d) {
+      var r = document.createElement('div'); r.className = 'st-item' + (d.id === S.id ? ' on' : '');
+      r.innerHTML = '<i class="fa-solid fa-tag text-amber-500"></i><div class="min-w-0 flex-1"><div class="truncate nm"></div><div class="text-[10px] font-semibold text-slate-400">' + d.w + ' x ' + d.h + ' mm</div></div><button type="button" class="text-slate-400 hover:text-rose-500 px-1" title="Delete"><i class="fa-solid fa-trash text-[11px]"></i></button>';
+      r.querySelector('.nm').textContent = d.name;
+      r.onclick = function () { openDesign(d); };
+      r.querySelector('button').onclick = function (ev) { ev.stopPropagation(); delDesign(d); };
+      box.appendChild(r);
+    });
+  }
+  function load(d) {
+    S = d ? { id: d.id, name: d.name, w: d.w, h: d.h, cols: d.cols, gap: d.gap, els: clone(d.els) } : blank();
+    sel = null; hist = []; redo = []; hist.push(snap()); saved = snap();
+    syncHead(); draw(); fit(); props(); layers(); renderSaved(); markDirty();
+  }
+  function openDesign(d) { if (snap() !== saved && !confirm('You have unsaved changes. Open another sticker anyway?')) return; load(d); }
+  $('b-new').onclick = function () { if (snap() !== saved && !confirm('You have unsaved changes. Start a new sticker anyway?')) return; load(null); };
+  function post(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('Server said ' + r.status)); return j; }); });
+  }
+  function save() {
+    if (!S.name.trim()) { toast('Give the sticker a name first'); $('f-name').focus(); return Promise.resolve(); }
+    return post(URL_SAVE, { id: S.id, name: S.name, w: S.w, h: S.h, cols: S.cols, gap: S.gap, els: S.els }).then(function (j) {
+      var d = j.design; S.id = d.id; var k = -1; designs.forEach(function (x, i) { if (x.id === d.id) k = i; });
+      if (k >= 0) designs.splice(k, 1); designs.unshift(d); saved = snap(); markDirty(); renderSaved(); toast('Saved');
+    }).catch(function (e) { toast('Could not save: ' + e.message); });
+  }
+  function delDesign(d) {
+    if (!confirm('Delete "' + d.name + '"?')) return;
+    post(URL_DEL, { id: d.id }).then(function () { designs = designs.filter(function (x) { return x.id !== d.id; }); if (S.id === d.id) S.id = null; renderSaved(); toast('Deleted'); });
+  }
+  $('b-copy').onclick = function () { S.id = null; S.name = S.name.replace(/ copy$/, '') + ' copy'; $('f-name').value = S.name; save(); };
+  $('b-save').onclick = save; $('b-undo').onclick = undo; $('b-redo').onclick = redoit;
+  $('b-examples').onclick = function () { post(URL_EX).then(function (j) { designs = j.designs; renderSaved(); toast('Velfira examples added'); }).catch(function (e) { toast(e.message); }); };
+  window.addEventListener('beforeunload', function (ev) { if (snap() !== saved) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  /* ---------- printing ---------- */
+  function sameSetup(a, b) { return a.w === b.w && a.h === b.h; }
+  function pushQueue(d, qty) {
+    var q = { name: d.name, w: d.w, h: d.h, cols: d.cols, gap: d.gap, els: clone(d.els), qty: qty || 1 };
+    for (var i = 0; i < queue.length; i++) if (queue[i].name === q.name && sameSetup(queue[i], q) && JSON.stringify(queue[i].els) === JSON.stringify(q.els)) { queue[i].qty += q.qty; return; }
+    queue.push(q);
+  }
+  function openPrint() {
+    queue = []; pushQueue(S, 1);
+    if (!loadPS()) { $('pm-cols').value = S.cols; $('pm-gap').value = S.gap; }
+    setMode('roll', true);
+    $('pm').classList.remove('hidden'); refreshPrint();
+  }
+  function closePrint() { $('pm').classList.add('hidden'); }
+  $('b-print').onclick = openPrint; $('pm-x').onclick = closePrint; $('pm-close').onclick = closePrint;
+  $('pm').addEventListener('mousedown', function (ev) { if (ev.target === $('pm')) closePrint(); });
+  function setMode(m, quiet) {
+    mode = m; $('pm-roll').classList.toggle('on', m === 'roll'); $('pm-a4').classList.toggle('on', m === 'a4');
+    $('pm-mw').classList.toggle('hidden', m !== 'a4'); $('pm-cols').disabled = m === 'a4'; if (!quiet) refreshPrint();
+  }
+  $('pm-roll').onclick = function () { setMode('roll'); }; $('pm-a4').onclick = function () { setMode('a4'); };
+  var PS = ['pm-pw', 'pm-ph', 'pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
+  function savePS() { try { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); localStorage.setItem('st-print', JSON.stringify(o)); } catch (e) {} }
+  function loadPS() { try { var o = JSON.parse(localStorage.getItem('st-print') || 'null'); if (!o) return false; PS.forEach(function (i) { if (o[i] === undefined) return; if ($(i).type === 'checkbox') $(i).checked = !!o[i]; else $(i).value = o[i]; }); return true; } catch (e) { return false; } }
+  PS.forEach(function (i) { $(i).onchange = function () { savePS(); refreshPrint(); }; });
+  $('pq-addb').onclick = function () { var d = designs.filter(function (x) { return String(x.id) === $('pq-add').value; })[0]; if (d) { pushQueue(d, 1); refreshPrint(); } };
+
+  function drawQueue() {
+    var box = $('pq'); box.innerHTML = ''; var first = queue[0], warn = '';
+    queue.forEach(function (q, i) {
+      var bad = first && !sameSetup(first, q); if (bad) warn = '"' + q.name + '" is a different size (' + q.w + ' x ' + q.h + ' mm). Print it separately; it is left out here.';
+      var r = document.createElement('div');
+      r.className = 'flex items-center gap-2 p-2 rounded-xl border ' + (bad ? 'border-rose-400 bg-rose-500/5' : 'border-slate-200 dark:border-slate-700');
+      r.innerHTML = '<div class="min-w-0 flex-1"><div class="truncate text-xs font-black nm"></div><div class="text-[10px] text-slate-400 font-semibold">' + q.w + ' x ' + q.h + ' mm</div></div>' +
+        '<input type="number" min="1" max="5000" value="' + q.qty + '" class="st-in !w-20 text-center" title="How many"><button type="button" class="text-slate-400 hover:text-rose-500 px-1"><i class="fa-solid fa-xmark"></i></button>';
+      r.querySelector('.nm').textContent = q.name;
+      r.querySelector('input').onchange = function () { q.qty = Math.max(1, Math.min(5000, Math.round(num(this.value, 1)))); refreshPrint(); };
+      r.querySelector('button').onclick = function () { queue.splice(i, 1); if (!queue.length) pushQueue(S, 1); refreshPrint(); };
+      box.appendChild(r);
+    });
+    var w = $('pq-warn'); w.textContent = warn; w.classList.toggle('hidden', !warn);
+    $('pq-add').innerHTML = designs.map(function (d) { return '<option value="' + d.id + '">' + d.name.replace(/</g, '&lt;') + ' (' + d.w + 'x' + d.h + ')</option>'; }).join('') || '<option value="">(no saved stickers)</option>';
+  }
+
+  /* builds the printable pages: {pw, ph, pages:[DOM], count, note} */
+  function cellNode(q, cut, rot, cw, ch) {
+    var iw = rot ? q.h : q.w, ih = rot ? q.w : q.h;
+    var c = document.createElement('div');
+    c.style.cssText = 'position:relative;flex:none;overflow:hidden;width:' + cw + 'mm;height:' + ch + 'mm';
+    var L = labelNode(q, cut), ox = (cw - iw) / 2, oy = (ch - ih) / 2;
+    L.style.position = 'absolute';
+    if (rot === 'cw') { L.style.transformOrigin = '0 0'; L.style.transform = 'rotate(90deg)'; L.style.left = (ox + iw) + 'mm'; L.style.top = oy + 'mm'; }
+    else if (rot === 'ccw') { L.style.transformOrigin = '0 0'; L.style.transform = 'rotate(-90deg)'; L.style.left = ox + 'mm'; L.style.top = (oy + ih) + 'mm'; }
+    else { L.style.left = ox + 'mm'; L.style.top = oy + 'mm'; }
+    c.appendChild(L); return c;
+  }
+  function build() {
+    var first = queue[0], seq = [];
+    queue.forEach(function (q) { if (!sameSetup(first, q)) return; for (var i = 0; i < q.qty; i++) seq.push(q); });
+    var rot = $('pm-rot').value === '0' ? '' : $('pm-rot').value;
+    var iw = rot ? first.h : first.w, ih = rot ? first.w : first.h;
+    var cw = num($('pm-cw').value, 0) || iw, ch = num($('pm-ch').value, 0) || ih;
+    var gap = Math.max(0, num($('pm-gap').value, first.gap)), rgap = Math.max(0, num($('pm-rgap').value, 0));
+    var sx = num($('pm-sx').value, 0), sy = num($('pm-sy').value, 0), cut = $('pm-cut').checked, pages = [], pw, ph, note;
+    function mk(cls) { var d = document.createElement('div'); d.className = cls; return d; }
+    if (mode === 'roll') {
+      var cols = Math.max(1, Math.round(num($('pm-cols').value, first.cols)));
+      var cwid = r2(cols * cw + (cols - 1) * gap), chei = r2(ch + rgap);
+      pw = num($('pm-pw').value, 0) || cwid; ph = num($('pm-ph').value, 0) || chei;
+      var offx = r2((pw - cwid) / 2), offy = r2((ph - chei) / 2);
+      for (var i = 0; i < seq.length; i += cols) {
+        var pg = mk('pg'); pg.style.cssText = 'position:relative;width:' + pw + 'mm;height:calc(' + ph + 'mm - 0.1mm);overflow:hidden;';
+        var row = document.createElement('div'); row.style.cssText = 'position:absolute;left:' + r2(sx + offx) + 'mm;top:' + r2(sy + offy) + 'mm;display:flex;gap:' + gap + 'mm;';
+        seq.slice(i, i + cols).forEach(function (q) { row.appendChild(cellNode(q, cut, rot, cw, ch)); });
+        pg.appendChild(row); pages.push(pg);
+      }
+      note = 'Paper size to choose: ' + pw + ' x ' + ph + ' mm \u00b7 ' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' \u00b7 ' + seq.length + ' sticker' + (seq.length === 1 ? '' : 's');
+    } else {
+      var m = Math.max(0, num($('pm-margin').value, 5)); pw = 210; ph = 297;
+      var c = Math.floor((pw - 2 * m + gap) / (cw + gap)), r = Math.floor((ph - 2 * m + rgap) / (ch + rgap)), per = c * r;
+      if (per < 1) return { pw: pw, ph: ph, pages: [], note: 'This sticker is bigger than an A4 page.' };
+      for (var j = 0; j < seq.length; j += per) {
+        var pa = mk('pg'); pa.style.cssText = 'position:relative;width:210mm;height:calc(297mm - 0.1mm);overflow:hidden;';
+        var grid = document.createElement('div'); grid.style.cssText = 'position:absolute;left:' + (m + sx) + 'mm;top:' + (m + sy) + 'mm;display:grid;grid-template-columns:repeat(' + c + ',' + cw + 'mm);grid-auto-rows:' + ch + 'mm;gap:' + rgap + 'mm ' + gap + 'mm;';
+        seq.slice(j, j + per).forEach(function (q) { grid.appendChild(cellNode(q, cut, rot, cw, ch)); });
+        pa.appendChild(grid); pages.push(pa);
+      }
+      note = 'Paper: A4 \u00b7 ' + c + ' x ' + r + ' = ' + per + ' stickers per sheet \u00b7 ' + pages.length + ' sheet' + (pages.length === 1 ? '' : 's') + ' \u00b7 ' + seq.length + ' sticker' + (seq.length === 1 ? '' : 's');
+    }
+    return { pw: pw, ph: ph, pages: pages, note: note };
+  }
+  function refreshPrint() {
+    drawQueue(); var b = build(); $('pm-info').textContent = b.note; $('pm-go').disabled = !b.pages.length;
+    var pv = $('pv'); pv.innerHTML = '';
+    var avail = Math.max(240, pv.clientWidth - 30), sc = Math.min(1.6, avail / (b.pw * 3.7795));
+    b.pages.slice(0, 4).forEach(function (pg) {
+      var wrap = document.createElement('div'); wrap.className = 'st-pgprev'; wrap.style.width = b.pw + 'mm'; wrap.style.height = b.ph + 'mm'; wrap.style.zoom = sc;
+      wrap.appendChild(pg.cloneNode(true)); pv.appendChild(wrap);
+    });
+    if (b.pages.length > 4) { var m = document.createElement('div'); m.className = 'text-center text-[11px] font-bold text-slate-500'; m.textContent = '+ ' + (b.pages.length - 4) + ' more page(s)'; pv.appendChild(m); }
+  }
+  $('pm-go').onclick = function () {
+    var b = build(); if (!b.pages.length) return;
+    var holder = document.createElement('div'); b.pages.forEach(function (p) { holder.appendChild(p); });
+    var css = LABEL_CSS + '@page{size:' + b.pw + 'mm ' + b.ph + 'mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}';
+    var html = '<!doctype html><html><head><meta charset="utf-8"><title>Stickers</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:wght@500;800&family=Montserrat:wght@500;800&family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet"><style>' + css + '</style></head><body>' + holder.innerHTML + '</body></html>';
+    var old = $('st-frame'); if (old) old.remove();
+    var f = document.createElement('iframe'); f.id = 'st-frame'; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(f);
+    var d = f.contentWindow.document; d.open(); d.write(html); d.close();
+    var go = function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Could not open the print window'); } };
+    var imgs = Array.prototype.slice.call(d.images).map(function (i) { return i.decode ? i.decode().catch(function () {}) : Promise.resolve(); });
+    var fonts = d.fonts && d.fonts.ready ? d.fonts.ready.catch(function () {}) : Promise.resolve();
+    Promise.race([Promise.all(imgs.concat([fonts])), new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { setTimeout(go, 200); });
+  };
+
+  /* ---------- start ---------- */
+  load(null); renderSaved();
+  if (!window.__stNoStart) { setTimeout(fit, 50); }
+})();
+</script>
+{% endblock %}

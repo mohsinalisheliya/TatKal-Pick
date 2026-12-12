@@ -269,7 +269,7 @@
     label = labelNode(S); if ($('o-grid').checked) label.classList.add('grid');
     ov = document.createElement('div'); ov.className = 'st-ov'; ov.style.setProperty('--u', (1 / zoom) + 'px');
     board.appendChild(label); board.appendChild(ov);
-    var bw = document.createElement('div'); bw.style.cssText = 'margin:28px;width:' + (S.w * zoom) + 'mm;height:' + (S.h * zoom) + 'mm';
+    var bw = document.createElement('div'); bw.style.cssText = 'margin:56px;width:' + (S.w * zoom) + 'mm;height:' + (S.h * zoom) + 'mm';
     bw.appendChild(board); wrap.appendChild(bw);
     wrap.style.display = 'inline-block'; wrap.style.minWidth = '100%';
     $('zv').textContent = Math.round(zoom * 100) + '%';
@@ -409,6 +409,7 @@
     }
     if (e.type === 'image') {
       h += '<button type="button" id="p-repl" class="st-btn sm w-full"><i class="fa-solid fa-image"></i> Replace image</button>';
+      h += '<div><span class="st-lbl">Make image fit the sticker</span><div class="grid grid-cols-3 gap-1"><button type="button" class="st-btn sm" data-act="ifit" title="Whole image, as big as possible, nothing cut off">Fit</button><button type="button" class="st-btn sm" data-act="ifill" title="Covers the whole sticker, edges may be cropped">Fill</button><button type="button" class="st-btn sm" data-act="istretch" title="Stretched to the sticker shape">Stretch</button></div><div class="grid grid-cols-2 gap-1 mt-1"><button type="button" class="st-btn sm" data-act="small"><i class="fa-solid fa-minus"></i> 10%</button><button type="button" class="st-btn sm" data-act="big"><i class="fa-solid fa-plus"></i> 10%</button></div></div>';
       h += '<label><span class="st-lbl">Fit</span><select class="st-in" data-k="fit" data-str="1"><option value="contain"' + (e.fit === 'contain' ? ' selected' : '') + '>Fit inside</option><option value="cover"' + (e.fit === 'cover' ? ' selected' : '') + '>Fill (crop)</option><option value="fill"' + (e.fit === 'fill' ? ' selected' : '') + '>Stretch</option></select></label>';
       h += '<label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input type="checkbox" data-chk="bw" class="accent-amber-500"' + (e.bw ? ' checked' : '') + '> Black &amp; white (thermal printer)</label>';
       h += '<label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input type="checkbox" data-chk="lock" class="accent-amber-500"' + (e.lock !== false ? ' checked' : '') + '> Keep shape when resizing</label>';
@@ -458,6 +459,8 @@
     if (a === 'rr') e.rot = nrm((e.rot || 0) + 90);
     if (a === 'r180') e.rot = nrm((e.rot || 0) + 180);
     if (a === 'r0') e.rot = 0;
+    if (a === 'ifit' || a === 'ifill' || a === 'istretch') { e.x = 0; e.y = 0; e.w = S.w; e.h = S.h; e.fit = a === 'ifit' ? 'contain' : a === 'ifill' ? 'cover' : 'fill'; e.rot = 0; }
+    if (a === 'big' || a === 'small') { var f = a === 'big' ? 1.1 : 1 / 1.1, cx = e.x + e.w / 2, cy = e.y + e.h / 2; e.w = r2(e.w * f); e.h = r2(e.h * f); e.x = r2(cx - e.w / 2); e.y = r2(cy - e.h / 2); }
     draw(); props(); layers(); commit();
   }
   document.addEventListener('keydown', function (ev) {
@@ -498,7 +501,7 @@
   /* ---------- zoom ---------- */
   $('z').oninput = function () { zoom = +this.value; draw(); };
   function fit() {
-    var st = $('stage'); var aw = st.clientWidth - 70, ah = st.clientHeight - 70;
+    var st = $('stage'); var aw = st.clientWidth - 124, ah = st.clientHeight - 124;
     var z = Math.min(aw / (S.w * 3.7795), ah / (S.h * 3.7795)); z = Math.max(1, Math.min(12, Math.floor(z * 4) / 4));
     zoom = z; $('z').value = z; draw();
   }
