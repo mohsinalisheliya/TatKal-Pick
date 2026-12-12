@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "importer",
     "pricelist",
     "backups",
+    ""
 ]
 
 MIDDLEWARE = [
