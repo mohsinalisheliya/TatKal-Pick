@@ -355,11 +355,17 @@
     rd.onload = function () {
       var im = new Image();
       im.onload = function () {
-        var max = 1400, sc = Math.min(1, max / Math.max(im.width, im.height));
-        var c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
-        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-        var src = /png|gif|webp|svg/i.test(f.type) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
-        var ar = c.width / c.height;
+        /* keep the file exactly as it is (PNG stays PNG, transparency stays); only shrink very large files */
+        var iw = im.naturalWidth || im.width || 300, ih = im.naturalHeight || im.height || 300;
+        var png = /png|gif|webp|svg/i.test(f.type) || /\.(png|gif|webp|svg)$/i.test(f.name);
+        var src = rd.result, ar = iw / ih;
+        if (!/svg/i.test(f.type) && (Math.max(iw, ih) > 2400 || rd.result.length > 5000000)) {
+          var sc = Math.min(1, 2000 / Math.max(iw, ih));
+          var c = document.createElement('canvas'); c.width = Math.round(iw * sc); c.height = Math.round(ih * sc);
+          var g = c.getContext('2d');
+          if (png) { g.drawImage(im, 0, 0, c.width, c.height); src = c.toDataURL('image/png'); }
+          else { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); src = c.toDataURL('image/jpeg', 0.95); }
+        }
         if (pickFor && getEl(pickFor)) { var e = getEl(pickFor); e.src = src; refreshNode(e); commit(); toast('Image replaced'); return; }
         var w = Math.min(S.w - 2, (S.h - 2) * ar), h = w / ar;
         add({ type: 'image', x: r2((S.w - w) / 2), y: r2((S.h - h) / 2), w: r2(w), h: r2(h), src: src, fit: 'contain', bw: false, lock: true });
