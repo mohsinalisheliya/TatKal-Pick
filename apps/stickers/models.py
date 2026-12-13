@@ -21,3 +21,18 @@ class StickerDesign(models.Model):
     def as_dict(self):
         return {'id': self.pk, 'name': self.name, 'w': float(self.width_mm), 'h': float(self.height_mm),
                 'cols': self.cols, 'gap': float(self.gap_mm), 'els': self.elements}
+
+
+class PrintProfile(models.Model):
+    """Saved print settings for one sticker size - applied automatically when that size is printed."""
+    width_mm = models.DecimalField(max_digits=6, decimal_places=2)
+    height_mm = models.DecimalField(max_digits=6, decimal_places=2)
+    mode = models.CharField(max_length=8, default='roll')            # roll | a4
+    settings = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [('width_mm', 'height_mm')]
+
+    def as_dict(self):
+        return {'w': float(self.width_mm), 'h': float(self.height_mm), 'mode': self.mode, 's': self.settings}

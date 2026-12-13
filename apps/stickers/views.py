@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 
-from .models import StickerDesign
+from .models import PrintProfile, StickerDesign
 
 admin_only = role_required('admin')
 MAX_ELEMENTS = 60
@@ -38,7 +38,7 @@ def _apply(d, data):
 @admin_only
 def sticker_home(request):
     designs = [d.as_dict() for d in StickerDesign.objects.all()]
-    return render(request, 'stickers/designer.html', {'designs': designs, 'active_page': 'stickers'})
+    return render(request, 'stickers/designer.html', {'designs': designs, 'profiles': [p.as_dict() for p in PrintProfile.objects.all()], 'active_page': 'stickers'})
 
 
 @admin_only
@@ -82,3 +82,35 @@ def design_examples(request):
                    'gap': it['gap_mm'], 'els': it['elements']})
         d.save()
     return JsonResponse({'ok': True, 'designs': [d.as_dict() for d in StickerDesign.objects.all()]})
+
+
+def _size(data):
+    q = Decimal('0.01')
+    return _num(data.get('w'), 5, 300, 50).quantize(q), _num(data.get('h'), 5, 400, 25).quantize(q)
+
+
+@admin_only
+@require_POST
+def profile_save(request):
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({'error': 'Bad data.'}, status=400)
+    w, h = _size(data)
+    raw = data.get('s') if isinstance(data.get('s'), dict) else {}
+    s = {str(k)[:20]: v for k, v in list(raw.items())[:40] if v is None or isinstance(v, (str, int, float, bool))}
+    p, _ = PrintProfile.objects.update_or_create(
+        width_mm=w, height_mm=h, defaults={'mode': 'a4' if data.get('mode') == 'a4' else 'roll', 'settings': s})
+    return JsonResponse({'ok': True, 'profile': p.as_dict()})
+
+
+@admin_only
+@require_POST
+def profile_delete(request):
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({'error': 'Bad data.'}, status=400)
+    w, h = _size(data)
+    PrintProfile.objects.filter(width_mm=w, height_mm=h).delete()
+    return JsonResponse({'ok': True})

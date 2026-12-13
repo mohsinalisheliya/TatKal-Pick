@@ -32,6 +32,9 @@
   .st-rh{position:absolute;left:50%;top:calc(var(--u,1px)*-24);width:calc(var(--u,1px)*11);height:calc(var(--u,1px)*11);margin-left:calc(var(--u,1px)*-5.5);border-radius:50%;background:#f59e0b;border:calc(var(--u,1px)*2) solid #fff;pointer-events:auto;cursor:grab}
   .st-rh::after{content:'';position:absolute;left:50%;top:100%;width:calc(var(--u,1px)*1.5);height:calc(var(--u,1px)*13);margin-left:calc(var(--u,1px)*-.75);background:#f59e0b}
   .st-edit .st-el{cursor:move}
+  .st-edit .st-el.locked{cursor:not-allowed}
+  .st-selbox.lk{outline-style:dashed}
+  .st-selbox.lk::after{content:'LOCKED';position:absolute;left:0;top:calc(var(--u,1px)*-13);font:700 calc(var(--u,1px)*8) Arial,sans-serif;background:#f59e0b;color:#0f172a;padding:0 calc(var(--u,1px)*4);border-radius:calc(var(--u,1px)*2);white-space:nowrap}
   .st-edit .st-el.line::after{content:'';position:absolute;left:0;right:0;top:-1.6mm;bottom:-1.6mm}
   .st-edit .st-label.grid{background-image:linear-gradient(to right,rgba(0,0,0,.07) .12mm,transparent .12mm),linear-gradient(to bottom,rgba(0,0,0,.07) .12mm,transparent .12mm);background-size:5mm 5mm}
   .st-pgprev{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);margin:0 auto 10px;position:relative}
@@ -97,7 +100,7 @@
 
     <!-- right -->
     <aside class="st-panel p-3 flex flex-col gap-3 min-h-0 overflow-y-auto">
-      <div><div class="st-h mb-2">Parts</div><div id="layers" class="space-y-1"></div></div>
+      <div><div class="flex items-center justify-between mb-2"><div class="st-h">Parts</div><div class="flex gap-1"><button type="button" id="b-lockall" class="st-btn sm" title="Lock every part"><i class="fa-solid fa-lock"></i> All</button><button type="button" id="b-unlockall" class="st-btn sm" title="Unlock every part"><i class="fa-solid fa-lock-open"></i> All</button></div></div><div id="layers" class="space-y-1"></div></div>
       <div id="props"></div>
     </aside>
   </div>
@@ -123,6 +126,13 @@
           <p class="text-[11px] text-slate-500 mt-2">Different stickers go side by side in order, e.g. 1 &times; Your Review + 1 &times; Hey Cutie on a 2-across roll.</p>
         </div>
         <div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 mb-3">
+            <div id="pf-state" class="text-[11px] font-bold mb-2 leading-snug"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="pf-save" class="st-btn sm pri"><i class="fa-solid fa-floppy-disk"></i> Save settings</button>
+              <button type="button" id="pf-del" class="st-btn sm"><i class="fa-solid fa-rotate-left"></i> Forget saved</button>
+            </div>
+          </div>
           <div class="st-h mb-2">Paper</div>
           <div class="grid grid-cols-2 gap-2 mb-2">
             <button id="pm-roll" class="st-btn">Label roll</button>
@@ -164,6 +174,7 @@
 </div>
 <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl"></div>
 {{ designs|json_script:"st-data" }}
+{{ profiles|json_script:"st-prof" }}
 {% endblock %}
 
 {% block extra_scripts %}
@@ -172,7 +183,7 @@
   'use strict';
   var $ = function (i) { return document.getElementById(i); };
   var DATA = JSON.parse($('st-data').textContent);
-  var URL_SAVE = "{% url 'sticker_save' %}", URL_DEL = "{% url 'sticker_delete' %}", URL_EX = "{% url 'sticker_examples' %}";
+  var URL_SAVE = "{% url 'sticker_save' %}", URL_DEL = "{% url 'sticker_delete' %}", URL_EX = "{% url 'sticker_examples' %}", URL_PSAVE = "{% url 'sticker_profile_save' %}", URL_PDEL = "{% url 'sticker_profile_delete' %}";
   var CSRF = "{{ csrf_token }}";
 
   var FONTS = {
@@ -230,7 +241,7 @@
 
   /* ---------- parts -> DOM ---------- */
   function elNode(e) {
-    var d = document.createElement('div'); d.className = 'st-el ' + e.type; d.dataset.id = e.id;
+    var d = document.createElement('div'); d.className = 'st-el ' + e.type + (e.locked ? ' locked' : ''); d.dataset.id = e.id;
     var s = d.style; s.left = e.x + 'mm'; s.top = e.y + 'mm'; s.width = e.w + 'mm'; s.height = e.h + 'mm';
     if (e.rot) s.transform = 'rotate(' + e.rot + 'deg)';
     if (e.type === 'text') {
@@ -280,9 +291,9 @@
     var e = sel && getEl(sel); if (!e) return;
     var b = document.createElement('div'); b.className = 'st-selbox';
     b.style.cssText += 'left:' + e.x + 'mm;top:' + e.y + 'mm;width:' + e.w + 'mm;height:' + e.h + 'mm;' + (e.rot ? 'transform:rotate(' + e.rot + 'deg);' : '');
-    var rh = document.createElement('div'); rh.className = 'st-rh'; rh.title = 'Drag to turn (Shift = 1 degree steps)'; b.appendChild(rh);
+    var rh = document.createElement('div'); rh.className = 'st-rh'; rh.title = 'Drag to turn (Shift = 1 degree steps)'; if (!e.locked) b.appendChild(rh); else b.classList.add('lk');
     ov.appendChild(b);
-    if (e.rot) return;
+    if (e.rot || e.locked) return;
     [['nw', 0, 0], ['ne', 1, 0], ['sw', 0, 1], ['se', 1, 1]].forEach(function (h) {
       var d = document.createElement('div'); d.className = 'st-hd'; d.dataset.h = h[0];
       d.style.left = (e.x + e.w * h[1]) + 'mm'; d.style.top = (e.y + e.h * h[2]) + 'mm';
@@ -305,6 +316,7 @@
     ev.preventDefault();
     var id = (hd || rh) ? sel : node.dataset.id; var e = getEl(id); if (!e) return;
     if (sel !== id) { sel = id; overlay(); props(); layers(); }
+    if (e.locked) return;
     var ppm = board.getBoundingClientRect().width / S.w;
     drag = { mode: rh ? 'rot' : hd ? hd.dataset.h : 'move', sx: ev.clientX, sy: ev.clientY, ppm: ppm, o: { x: e.x, y: e.y, w: e.w, h: e.h }, id: id, moved: false };
     try { $('stage').setPointerCapture(ev.pointerId); } catch (x) {}
@@ -383,9 +395,10 @@
     S.els.slice().reverse().forEach(function (e) {
       var d = document.createElement('div'); d.className = 'st-item' + (e.id === sel ? ' on' : '');
       var nm = e.type === 'text' ? (e.text || '').split('\n')[0].slice(0, 22) || 'Text' : e.type === 'image' ? 'Image' : e.type === 'line' ? 'Line' : 'Box';
-      d.innerHTML = '<i class="fa-solid ' + ICON[e.type] + ' text-amber-500 w-4 text-center"></i><span class="truncate"></span>';
+      d.innerHTML = '<i class="fa-solid ' + ICON[e.type] + ' text-amber-500 w-4 text-center"></i><span class="truncate flex-1"></span><button type="button" class="lkb ' + (e.locked ? 'text-amber-500' : 'text-slate-400') + '" title="Lock / unlock"><i class="fa-solid ' + (e.locked ? 'fa-lock' : 'fa-lock-open') + ' text-[11px]"></i></button>';
       d.querySelector('span').textContent = nm;
       d.onclick = function () { sel = e.id; overlay(); props(); layers(); };
+      d.querySelector('.lkb').onclick = function (ev) { ev.stopPropagation(); e.locked = !e.locked; draw(); props(); layers(); commit(); };
       box.appendChild(d);
     });
   }
@@ -424,6 +437,7 @@
       h += '<div class="grid grid-cols-2 gap-2"><label><span class="st-lbl">Colour</span><input type="color" data-k="color" data-str="1" value="' + e.color + '" class="h-8 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer"></label>' +
         (e.type === 'rect' ? fld('Border mm', 'thick', e.thick || 0.3, { step: 0.1, min: 0.1 }) + fld('Corner mm', 'radius', e.radius || 0, { step: 0.5, min: 0 }) : '') + '</div>';
     }
+    h += '<button type="button" class="st-btn sm w-full ' + (e.locked ? 'on' : '') + '" data-act="lock" title="Shortcut: L"><i class="fa-solid ' + (e.locked ? 'fa-lock' : 'fa-lock-open') + '"></i> ' + (e.locked ? 'Locked - click to unlock' : 'Lock position &amp; size') + '</button>';
     h += '<div class="st-h pt-1">Position &amp; size (mm)</div><div class="grid grid-cols-2 gap-2">' + fld('X', 'x', e.x) + fld('Y', 'y', e.y) + fld('Width', 'w', e.w, { min: 0.5 }) + fld('Height', 'h', e.h, { min: 0.1 }) + fld('Rotate &deg;', 'rot', e.rot || 0, { step: 1 }) + '</div>';
     h += '<div class="grid grid-cols-4 gap-1"><button type="button" class="st-btn sm" data-act="rl" title="Turn left 90 degrees (Shift+R)"><i class="fa-solid fa-rotate-left"></i> 90</button><button type="button" class="st-btn sm" data-act="rr" title="Turn right 90 degrees (R)"><i class="fa-solid fa-rotate-right"></i> 90</button><button type="button" class="st-btn sm" data-act="r180" title="Upside down">180</button><button type="button" class="st-btn sm" data-act="r0" title="Straight again">0&deg;</button></div>';
     h += '<div class="grid grid-cols-2 gap-2"><button type="button" class="st-btn sm" data-act="ch"><i class="fa-solid fa-arrows-left-right"></i> Centre &harr;</button><button type="button" class="st-btn sm" data-act="cv"><i class="fa-solid fa-arrows-up-down"></i> Centre &updownarrow;</button>' +
@@ -431,6 +445,7 @@
       '<button type="button" class="st-btn sm" data-act="dup"><i class="fa-regular fa-copy"></i> Duplicate</button><button type="button" class="st-btn sm" data-act="del" style="color:#e11d48"><i class="fa-solid fa-trash"></i> Delete</button></div></div>';
     p.innerHTML = h;
     var t = $('p-text'); if (t) t.value = e.text;
+    if (e.locked) p.querySelectorAll('[data-k="x"],[data-k="y"],[data-k="w"],[data-k="h"],[data-k="rot"]').forEach(function (i) { i.disabled = true; });
     var rp = $('p-repl'); if (rp) rp.onclick = function () { pickImage(e.id); };
   }
   function syncNums(e) {
@@ -453,13 +468,17 @@
     else if (b.dataset.act) act(b.dataset.act, e);
   });
   function nrm(v) { v = ((v % 360) + 360) % 360; return v > 180 ? v - 360 : v; }
+  var LOCK_BLOCK = ['ch', 'cv', 'rl', 'rr', 'r180', 'r0', 'ifit', 'ifill', 'istretch', 'big', 'small', 'del'];
+  function lockAll(v) { S.els.forEach(function (x) { x.locked = v; }); draw(); props(); layers(); commit(); toast(v ? 'All parts locked' : 'All parts unlocked'); }
   function act(a, e) {
+    if (e.locked && LOCK_BLOCK.indexOf(a) >= 0) { toast('This part is locked. Unlock it first (L).'); return; }
     var i = S.els.indexOf(e);
+    if (a === 'lock') e.locked = !e.locked;
     if (a === 'ch') e.x = r2((S.w - e.w) / 2);
     if (a === 'cv') e.y = r2((S.h - e.h) / 2);
     if (a === 'up') { S.els.splice(i, 1); S.els.push(e); }
     if (a === 'down') { S.els.splice(i, 1); S.els.unshift(e); }
-    if (a === 'dup') { var c = clone(e); c.id = uid(); c.x = r2(c.x + 2); c.y = r2(c.y + 2); S.els.push(c); sel = c.id; }
+    if (a === 'dup') { var c = clone(e); c.locked = false; c.id = uid(); c.x = r2(c.x + 2); c.y = r2(c.y + 2); S.els.push(c); sel = c.id; }
     if (a === 'del') { S.els.splice(i, 1); sel = null; }
     if (a === 'rl') e.rot = nrm((e.rot || 0) - 90);
     if (a === 'rr') e.rot = nrm((e.rot || 0) + 90);
@@ -481,7 +500,9 @@
     var e = sel && getEl(sel); if (!e) return;
     if (mod && ev.key.toLowerCase() === 'd') { ev.preventDefault(); act('dup', e); return; }
     if (!mod && ev.key.toLowerCase() === 'r') { ev.preventDefault(); act(ev.shiftKey ? 'rl' : 'rr', e); return; }
+    if (!mod && ev.key.toLowerCase() === 'l') { ev.preventDefault(); act('lock', e); return; }
     if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); act('del', e); return; }
+    if (e.locked && ev.key.indexOf('Arrow') === 0) { ev.preventDefault(); toast('This part is locked. Unlock it first (L).'); return; }
     var st = ev.shiftKey ? 2 : 0.5, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[ev.key];
     if (mv) { ev.preventDefault(); e.x = r2(e.x + mv[0]); e.y = r2(e.y + mv[1]); refreshNode(e); overlay(); syncNums(e); clearTimeout(act.t); act.t = setTimeout(commit, 400); }
   });
@@ -550,6 +571,7 @@
     post(URL_DEL, { id: d.id }).then(function () { designs = designs.filter(function (x) { return x.id !== d.id; }); if (S.id === d.id) S.id = null; renderSaved(); toast('Deleted'); });
   }
   $('b-copy').onclick = function () { S.id = null; S.name = S.name.replace(/ copy$/, '') + ' copy'; $('f-name').value = S.name; save(); };
+  $('b-lockall').onclick = function () { lockAll(true); }; $('b-unlockall').onclick = function () { lockAll(false); };
   $('b-save').onclick = save; $('b-undo').onclick = undo; $('b-redo').onclick = redoit;
   $('b-examples').onclick = function () { post(URL_EX).then(function (j) { designs = j.designs; renderSaved(); toast('Velfira examples added'); }).catch(function (e) { toast(e.message); }); };
   window.addEventListener('beforeunload', function (ev) { if (snap() !== saved) { ev.preventDefault(); ev.returnValue = ''; } });
@@ -563,8 +585,7 @@
   }
   function openPrint() {
     queue = []; pushQueue(S, 1);
-    if (!loadPS()) { $('pm-cols').value = S.cols; $('pm-gap').value = S.gap; }
-    setMode('roll', true);
+    applyProfile(S);
     $('pm').classList.remove('hidden'); refreshPrint();
   }
   function closePrint() { $('pm').classList.add('hidden'); }
@@ -578,7 +599,37 @@
   var PS = ['pm-pw', 'pm-ph', 'pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
   function savePS() { try { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); localStorage.setItem('st-print', JSON.stringify(o)); } catch (e) {} }
   function loadPS() { try { var o = JSON.parse(localStorage.getItem('st-print') || 'null'); if (!o) return false; PS.forEach(function (i) { if (o[i] === undefined) return; if ($(i).type === 'checkbox') $(i).checked = !!o[i]; else $(i).value = o[i]; }); return true; } catch (e) { return false; } }
-  PS.forEach(function (i) { $(i).onchange = function () { savePS(); refreshPrint(); }; });
+  PS.forEach(function (i) { $(i).onchange = refreshPrint; });
+  /* ---- saved print settings, one set per sticker size ---- */
+  var PROFILES = {}, curKey = '';
+  function pkey(w, h) { return (+w) + 'x' + (+h); }
+  JSON.parse($('st-prof').textContent).forEach(function (p) { PROFILES[pkey(p.w, p.h)] = p; });
+  function curSettings() { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); return o; }
+  function applyProfile(d) {
+    curKey = pkey(d.w, d.h);
+    var def = { 'pm-cols': d.cols, 'pm-gap': d.gap, 'pm-rot': '0', 'pm-rgap': '0', 'pm-cw': '', 'pm-ch': '', 'pm-pw': '', 'pm-ph': '', 'pm-sx': '0', 'pm-sy': '0', 'pm-margin': '5', 'pm-cut': false };
+    var p = PROFILES[curKey], m = 'roll';
+    PS.forEach(function (i) { var v = (p && p.s[i] !== undefined) ? p.s[i] : def[i]; if ($(i).type === 'checkbox') $(i).checked = !!v; else $(i).value = v; });
+    if (p) m = p.mode || 'roll';
+    setMode(m, true);
+  }
+  function profState() {
+    var q = queue[0], el = $('pf-state'); if (!q) return;
+    var key = pkey(q.w, q.h), p = PROFILES[key], nm = q.w + ' x ' + q.h + ' mm';
+    $('pf-del').disabled = !p;
+    if (!p) { el.className = 'text-[11px] font-bold mb-2 leading-snug text-slate-500'; el.textContent = 'No saved settings for ' + nm + ' yet. Set it up below, then press Save settings. Next time this size is printed they apply by themselves.'; return; }
+    var same = JSON.stringify(p.s) === JSON.stringify(curSettings()) && (p.mode || 'roll') === mode;
+    el.className = 'text-[11px] font-bold mb-2 leading-snug ' + (same ? 'text-emerald-600' : 'text-amber-600');
+    el.textContent = same ? 'Saved settings for ' + nm + ' are applied automatically.' : 'You changed the settings for ' + nm + '. Press Save settings to keep the change.';
+  }
+  $('pf-save').onclick = function () {
+    var q = queue[0]; if (!q) return;
+    post(URL_PSAVE, { w: q.w, h: q.h, mode: mode, s: curSettings() }).then(function (j) { PROFILES[pkey(j.profile.w, j.profile.h)] = j.profile; profState(); toast('Saved for ' + q.w + ' x ' + q.h + ' mm'); }).catch(function (e) { toast('Could not save: ' + e.message); });
+  };
+  $('pf-del').onclick = function () {
+    var q = queue[0]; if (!q || !confirm('Forget the saved settings for ' + q.w + ' x ' + q.h + ' mm?')) return;
+    post(URL_PDEL, { w: q.w, h: q.h }).then(function () { delete PROFILES[pkey(q.w, q.h)]; profState(); toast('Saved settings removed'); }).catch(function (e) { toast(e.message); });
+  };
   $('pq-addb').onclick = function () { var d = designs.filter(function (x) { return String(x.id) === $('pq-add').value; })[0]; if (d) { pushQueue(d, 1); refreshPrint(); } };
 
   function drawQueue() {
@@ -646,7 +697,8 @@
     return { pw: pw, ph: ph, pages: pages, note: note };
   }
   function refreshPrint() {
-    drawQueue(); var b = build(); $('pm-info').textContent = b.note; $('pm-go').disabled = !b.pages.length;
+    if (queue[0] && pkey(queue[0].w, queue[0].h) !== curKey) applyProfile(queue[0]);
+    drawQueue(); profState(); var b = build(); $('pm-info').textContent = b.note; $('pm-go').disabled = !b.pages.length;
     var pv = $('pv'); pv.innerHTML = '';
     var avail = Math.max(240, pv.clientWidth - 30), sc = Math.min(1.6, avail / (b.pw * 3.7795));
     b.pages.slice(0, 4).forEach(function (pg) {
