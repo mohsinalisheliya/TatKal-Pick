@@ -541,7 +541,7 @@
     if (!designs.length) { box.innerHTML = '<div class="text-xs text-slate-400 py-2">No saved stickers yet. Design one and press <b>Save</b>, or add the Velfira examples.</div>'; }
     designs.forEach(function (d) {
       var r = document.createElement('div'); r.className = 'st-item' + (d.id === S.id ? ' on' : '');
-      r.innerHTML = '<i class="fa-solid fa-tag text-amber-500"></i><div class="min-w-0 flex-1"><div class="truncate nm"></div><div class="text-[10px] font-semibold text-slate-400">' + d.w + ' x ' + d.h + ' mm</div></div><button type="button" class="text-slate-400 hover:text-rose-500 px-1" title="Delete"><i class="fa-solid fa-trash text-[11px]"></i></button>';
+      r.innerHTML = '<div class="min-w-0 flex-1"><div class="truncate nm"></div><div class="text-[10px] font-semibold text-slate-400">' + d.w + ' x ' + d.h + ' mm</div></div><button type="button" class="text-slate-400 hover:text-rose-500 px-1" title="Delete"><i class="fa-solid fa-trash text-[11px]"></i></button>';
       r.querySelector('.nm').textContent = d.name;
       r.onclick = function () { openDesign(d); };
       r.querySelector('button').onclick = function (ev) { ev.stopPropagation(); delDesign(d); };
