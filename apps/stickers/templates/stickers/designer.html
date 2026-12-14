@@ -547,7 +547,7 @@
       r.querySelector('button').onclick = function (ev) { ev.stopPropagation(); delDesign(d); };
       box.appendChild(r);
     });
-  }
+  }    
   function load(d) {
     S = d ? { id: d.id, name: d.name, w: d.w, h: d.h, cols: d.cols, gap: d.gap, els: clone(d.els) } : blank();
     sel = null; hist = []; redo = []; hist.push(snap()); saved = snap();
