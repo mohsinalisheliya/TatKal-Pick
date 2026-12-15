@@ -15,7 +15,7 @@
   .dark .st-btn{background:#0f172a;border-color:#334155;color:#cbd5e1}
   .st-btn:hover{border-color:#f59e0b;color:#d97706}
   .st-btn.pri{background:#f59e0b;border-color:#f59e0b;color:#0f172a}
-  .st-btn.pri:hover{background:#fbbf24;color:#0f172a}
+  .st-btn.pri:hover{background:#fbbf24;color:#0f172a}  
   .st-btn.sm{height:1.8rem;padding:0 .55rem;font-size:11px}
   .st-btn.on{background:#f59e0b22;border-color:#f59e0b;color:#d97706}
   .st-btn:disabled{opacity:.4;cursor:not-allowed}
