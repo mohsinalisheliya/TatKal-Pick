@@ -10,7 +10,7 @@ class StickerDesign(models.Model):
     gap_mm = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     elements = models.JSONField(default=list)                        # [{type: text|image|line|rect, x, y, w, h, ...}]
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True)   
 
     class Meta:
         ordering = ['-updated_at']
