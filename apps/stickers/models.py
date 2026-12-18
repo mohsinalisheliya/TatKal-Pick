@@ -11,7 +11,7 @@ class StickerDesign(models.Model):
     elements = models.JSONField(default=list)                        # [{type: text|image|line|rect, x, y, w, h, ...}]
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)   
-
+    
     class Meta:
         ordering = ['-updated_at']
 
