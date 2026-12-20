@@ -155,6 +155,7 @@
             <label><span class="st-lbl">Shift right mm</span><input id="pm-sx" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
             <label><span class="st-lbl">Shift down mm</span><input id="pm-sy" type="number" min="-30" max="30" step="0.5" value="0" class="st-in"></label>
           </div>
+          <label class="flex items-start gap-2 mt-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5"><input id="pm-auto" type="checkbox" class="accent-amber-500 mt-0.5"><span>Choose the paper in the print window <span class="font-semibold text-slate-500">(tick this for your label printer: it prints the same way as Word)</span></span></label>
           <label class="flex items-center gap-2 mt-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"><input id="pm-cut" type="checkbox" class="accent-amber-500"> Draw a thin cut line round each sticker</label>
           <p id="pm-info" class="text-xs font-bold text-slate-700 dark:text-slate-200 mt-3"></p>
         </div>
@@ -597,7 +598,7 @@
     $('pm-mw').classList.toggle('hidden', m !== 'a4'); $('pm-cols').disabled = m === 'a4'; if (!quiet) refreshPrint();
   }
   $('pm-roll').onclick = function () { setMode('roll'); }; $('pm-a4').onclick = function () { setMode('a4'); };
-  var PS = ['pm-pr', 'pm-pw', 'pm-ph', 'pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
+  var PS = ['pm-auto', 'pm-pr', 'pm-pw', 'pm-ph', 'pm-cols', 'pm-gap', 'pm-rot', 'pm-rgap', 'pm-cw', 'pm-ch', 'pm-sx', 'pm-sy', 'pm-margin', 'pm-cut'];
   function savePS() { try { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); localStorage.setItem('st-print', JSON.stringify(o)); } catch (e) {} }
   function loadPS() { try { var o = JSON.parse(localStorage.getItem('st-print') || 'null'); if (!o) return false; PS.forEach(function (i) { if (o[i] === undefined) return; if ($(i).type === 'checkbox') $(i).checked = !!o[i]; else $(i).value = o[i]; }); return true; } catch (e) { return false; } }
   PS.forEach(function (i) { $(i).onchange = refreshPrint; });
@@ -608,7 +609,7 @@
   function curSettings() { var o = {}; PS.forEach(function (i) { o[i] = $(i).type === 'checkbox' ? $(i).checked : $(i).value; }); return o; }
   function applyProfile(d) {
     curKey = pkey(d.w, d.h);
-    var def = { 'pm-cols': d.cols, 'pm-gap': d.gap, 'pm-rot': '0', 'pm-pr': '0', 'pm-rgap': '0', 'pm-cw': '', 'pm-ch': '', 'pm-pw': '', 'pm-ph': '', 'pm-sx': '0', 'pm-sy': '0', 'pm-margin': '5', 'pm-cut': false };
+    var def = { 'pm-cols': d.cols, 'pm-gap': d.gap, 'pm-rot': '0', 'pm-pr': '0', 'pm-auto': false, 'pm-rgap': '0', 'pm-cw': '', 'pm-ch': '', 'pm-pw': '', 'pm-ph': '', 'pm-sx': '0', 'pm-sy': '0', 'pm-margin': '5', 'pm-cut': false };
     var p = PROFILES[curKey], m = 'roll';
     PS.forEach(function (i) { var v = (p && p.s[i] !== undefined) ? p.s[i] : def[i]; if ($(i).type === 'checkbox') $(i).checked = !!v; else $(i).value = v; });
     if (p) m = p.mode || 'roll';
@@ -713,7 +714,7 @@
   }
   function refreshPrint() {
     if (queue[0] && pkey(queue[0].w, queue[0].h) !== curKey) applyProfile(queue[0]);
-    drawQueue(); profState(); var b = build(); $('pm-info').textContent = b.note; $('pm-go').disabled = !b.pages.length;
+    drawQueue(); profState(); var b = build(); $('pm-info').textContent = b.note + ($('pm-auto').checked ? ' \u00b7 pick this paper size in the print window' : ''); $('pm-go').disabled = !b.pages.length;
     var pv = $('pv'); pv.innerHTML = '';
     var avail = Math.max(240, pv.clientWidth - 30), sc = Math.min(1.6, avail / (b.pw * 3.7795));
     b.pages.slice(0, 4).forEach(function (pg) {
@@ -725,7 +726,7 @@
   $('pm-go').onclick = function () {
     var b = build(); if (!b.pages.length) return;
     var holder = document.createElement('div'); b.pages.forEach(function (p) { holder.appendChild(p); });
-    var css = LABEL_CSS + '@page{size:' + b.pw + 'mm ' + b.ph + 'mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}';
+    var css = LABEL_CSS + '@page{' + ($('pm-auto').checked ? '' : 'size:' + b.pw + 'mm ' + b.ph + 'mm;') + 'margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}';
     var html = '<!doctype html><html><head><meta charset="utf-8"><title>Stickers</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:wght@500;800&family=Montserrat:wght@500;800&family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet"><style>' + css + '</style></head><body>' + holder.innerHTML + '</body></html>';
     var old = $('st-frame'); if (old) old.remove();
     var f = document.createElement('iframe'); f.id = 'st-frame'; f.setAttribute('aria-hidden', 'true');
