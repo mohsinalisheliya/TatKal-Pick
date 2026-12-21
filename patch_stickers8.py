@@ -13,4 +13,4 @@ for old, new in [('          <label class="flex items-center gap-2 mt-2 text-xs 
     s = s.replace(old, new)
 shutil.copy(path, path + '.bak8')
 open(path, 'w', encoding='utf-8').write(s)
-print('Done. Backup saved as ' + path + '.bak8')
+print('Done. Backup saved as ' + path + '.bak8')     
