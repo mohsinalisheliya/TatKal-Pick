@@ -13,4 +13,4 @@ for old, new in [('            <label><span class="st-lbl">Shift right mm</span>
         sys.exit('Could not find the expected text, nothing changed. Send me this file.')
     s = s.replace(old, new)
 open(path, 'w', encoding='utf-8').write(s)
-print('Done. Backup saved as ' + path + '.bak2')
+print('Done. Backup saved as ' + path + '.bak2')  
