@@ -13,4 +13,4 @@ for old, new in [('  .st-hd{position:absolute;width:9px;height:9px;background:#f
         sys.exit('Could not find the expected text, nothing changed. Send me this file.')
     s = s.replace(old, new)
 open(path, 'w', encoding='utf-8').write(s)
-print('Done. Backup saved as ' + path + '.bak3')
+print('Done. Backup saved as ' + path + '.bak3')  
