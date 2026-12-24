@@ -62,6 +62,12 @@
     <button id="b-save" class="st-btn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
     <button id="b-print" class="st-btn pri"><i class="fa-solid fa-print"></i> Print</button>
   </header>
+  <div id="job-bar" class="hidden st-panel p-3 shrink-0 flex flex-wrap items-center gap-3 border-l-4 border-amber-500">
+    <i class="fa-solid fa-tag text-amber-500"></i>
+    <div class="min-w-0 flex-1"><div id="job-t" class="text-sm font-black text-slate-900 dark:text-white"></div><div class="text-[11px] text-slate-500">You can change this label below (move, resize, add text, QR or images). <b>Save</b> keeps your changes for next time. Press <b>Print</b> when ready.</div></div>
+    <button id="job-reset" class="st-btn sm"><i class="fa-solid fa-rotate-left"></i> Reset label to default</button>
+    <a id="job-back" class="st-btn sm" href="/"><i class="fa-solid fa-arrow-left"></i> Back</a>
+  </div>
 
   <div class="grid lg:grid-cols-[232px_minmax(0,1fr)_292px] gap-3 flex-1 min-h-0">
     <!-- left -->
@@ -73,6 +79,7 @@
           <button id="a-image" class="st-btn"><i class="fa-solid fa-image"></i> Image</button>
           <button id="a-line" class="st-btn"><i class="fa-solid fa-minus"></i> Line</button>
           <button id="a-rect" class="st-btn"><i class="fa-regular fa-square"></i> Box</button>
+          <button id="a-qr" class="st-btn col-span-2"><i class="fa-solid fa-qrcode"></i> QR code</button>
         </div>
         <input id="a-file" type="file" accept="image/*" class="hidden">
       </div>
@@ -169,6 +176,7 @@
       </div>
     </div>
     <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+      <button id="pm-edit" class="st-btn hidden"><i class="fa-solid fa-pen"></i> Edit this label</button>
       <button id="pm-close" class="st-btn">Close</button>
       <button id="pm-go" class="st-btn pri"><i class="fa-solid fa-print"></i> Print now</button>
     </div>
@@ -177,6 +185,7 @@
 <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl"></div>
 {{ designs|json_script:"st-data" }}
 {{ profiles|json_script:"st-prof" }}
+{{ job|json_script:"st-job" }}
 {% endblock %}
 
 {% block extra_scripts %}
@@ -185,7 +194,7 @@
   'use strict';
   var $ = function (i) { return document.getElementById(i); };
   var DATA = JSON.parse($('st-data').textContent);
-  var URL_SAVE = "{% url 'sticker_save' %}", URL_DEL = "{% url 'sticker_delete' %}", URL_EX = "{% url 'sticker_examples' %}", URL_PSAVE = "{% url 'sticker_profile_save' %}", URL_PDEL = "{% url 'sticker_profile_delete' %}";
+  var URL_SAVE = "{% url 'sticker_save' %}", URL_DEL = "{% url 'sticker_delete' %}", URL_EX = "{% url 'sticker_examples' %}", URL_PSAVE = "{% url 'sticker_profile_save' %}", URL_PDEL = "{% url 'sticker_profile_delete' %}", URL_QR = location.origin + "{% url 'sticker_qr' %}", URL_RESET = "{% url 'sticker_reset' %}";
   var CSRF = "{{ csrf_token }}";
 
   var FONTS = {
@@ -213,6 +222,15 @@
 
   /* ---------- state ---------- */
   var designs = DATA.slice();
+  var JOB = JSON.parse($('st-job').textContent) || {};
+  var SAMPLE = { sku: 'TP-RING-001', name: 'Gold Plated Ring', name_upper: 'GOLD PLATED RING', batch: 'B-0001', mrp: '499', category: 'Rings', size: 'Free Size', color: 'Gold', box: 'BOX-A1', description: 'Rings shelf', brand: 'Brand', store_url: 'https://example.com', store_text: 'VISIT STORE' };
+  var VARLIST = [['sku', 'SKU'], ['name', 'Name'], ['name_upper', 'NAME CAPS'], ['batch', 'Batch'], ['mrp', 'Price'], ['category', 'Category'], ['size', 'Size'], ['color', 'Colour'], ['box', 'Box'], ['description', 'Box note'], ['brand', 'Brand'], ['store_url', 'Store link'], ['store_text', 'Visit store']];
+  var CURV = null;
+  function edVars() { return (JOB.items && JOB.items.length) ? Object.assign({}, SAMPLE, JOB.items[0].vars) : SAMPLE; }
+  function sub(t) {
+    var v = CURV || SAMPLE;
+    return String(t == null ? '' : t).replace(/\{(\w+)\}/g, function (m, k) { if (k in v) return v[k]; if (k in SAMPLE) return ''; return m; });
+  }
   var S = blank();
   var sel = null, hist = [], redo = [], saved = '';
   var queue = [];
@@ -253,11 +271,14 @@
       s.letterSpacing = (e.ls || 0) + 'pt'; s.lineHeight = e.lh || 1.15;
       s.display = 'flex'; s.flexDirection = 'column';
       s.justifyContent = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[e.valign || 'top'];
-      var t = document.createElement('div'); t.className = 'st-txt'; t.textContent = e.text; d.appendChild(t);
+      var t = document.createElement('div'); t.className = 'st-txt'; t.textContent = sub(e.text); d.appendChild(t);
     } else if (e.type === 'image') {
       var im = document.createElement('img'); im.src = e.src; im.draggable = false;
       im.style.cssText = 'display:block;width:100%;height:100%;object-fit:' + (e.fit || 'contain') + (e.bw ? ';filter:grayscale(1) contrast(1.8)' : '');
       d.appendChild(im);
+    } else if (e.type === 'qr') {
+      var qt = sub(e.text).trim();
+      if (qt) { var qi = document.createElement('img'); qi.src = URL_QR + '?d=' + encodeURIComponent(qt); qi.draggable = false; qi.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated'; d.appendChild(qi); }
     } else if (e.type === 'line') {
       s.background = e.color;
     } else if (e.type === 'rect') {
@@ -265,7 +286,8 @@
     }
     return d;
   }
-  function labelNode(des, cut) {
+  function labelNode(des, cut, vars) {
+    CURV = vars || edVars();
     var L = document.createElement('div'); L.className = 'st-label' + (cut ? ' cut' : '');
     L.style.width = des.w + 'mm'; L.style.height = des.h + 'mm';
     des.els.forEach(function (e) { L.appendChild(elNode(e)); });
@@ -304,7 +326,7 @@
     });
   }
   function refreshNode(e) {
-    var old = label.querySelector('[data-id="' + e.id + '"]'); var n = elNode(e);
+    CURV = edVars(); var old = label.querySelector('[data-id="' + e.id + '"]'); var n = elNode(e);
     if (old) label.replaceChild(n, old); else label.appendChild(n);
   }
 
@@ -361,6 +383,7 @@
   $('a-line').onclick = function () { add({ type: 'line', x: 2, y: r2(S.h / 2), w: r2(S.w - 4), h: 0.3, color: '#000000' }); };
   $('a-rect').onclick = function () { add({ type: 'rect', x: 1, y: 1, w: r2(S.w - 2), h: r2(S.h - 2), color: '#000000', thick: 0.3, radius: 0 }); };
   $('a-image').onclick = function () { pickImage(null); };
+  $('a-qr').onclick = function () { var z = Math.max(6, Math.min(18, r2(S.h - 4), r2(S.w - 4))); add({ type: 'qr', x: 2, y: 2, w: z, h: z, text: '{sku}' }); };
   var pickFor = null;
   function pickImage(forId) { pickFor = forId; $('a-file').value = ''; $('a-file').click(); }
   $('a-file').onchange = function () {
@@ -390,13 +413,13 @@
   };
 
   /* ---------- parts list + properties ---------- */
-  var ICON = { text: 'fa-font', image: 'fa-image', line: 'fa-minus', rect: 'fa-square' };
+  var ICON = { text: 'fa-font', image: 'fa-image', line: 'fa-minus', rect: 'fa-square', qr: 'fa-qrcode' };
   function layers() {
     var box = $('layers'); box.innerHTML = '';
     if (!S.els.length) { box.innerHTML = '<div class="text-xs text-slate-400 py-2">Nothing yet. Use the buttons on the left to add text, an image, a line or a box.</div>'; return; }
     S.els.slice().reverse().forEach(function (e) {
       var d = document.createElement('div'); d.className = 'st-item' + (e.id === sel ? ' on' : '');
-      var nm = e.type === 'text' ? (e.text || '').split('\n')[0].slice(0, 22) || 'Text' : e.type === 'image' ? 'Image' : e.type === 'line' ? 'Line' : 'Box';
+      var nm = e.type === 'text' ? (e.text || '').split('\n')[0].slice(0, 22) || 'Text' : e.type === 'image' ? 'Image' : e.type === 'line' ? 'Line' : e.type === 'qr' ? 'QR ' + (e.text || '').slice(0, 14) : 'Box';
       d.innerHTML = '<i class="fa-solid ' + ICON[e.type] + ' text-amber-500 w-4 text-center"></i><span class="truncate flex-1"></span><button type="button" class="lkb ' + (e.locked ? 'text-amber-500' : 'text-slate-400') + '" title="Lock / unlock"><i class="fa-solid ' + (e.locked ? 'fa-lock' : 'fa-lock-open') + ' text-[11px]"></i></button>';
       d.querySelector('span').textContent = nm;
       d.onclick = function () { sel = e.id; overlay(); props(); layers(); };
@@ -411,15 +434,18 @@
   function seg(key, cur, items) {
     return '<div class="flex gap-1">' + items.map(function (it) { return '<button type="button" class="st-btn sm flex-1 ' + (cur === it[0] ? 'on' : '') + '" data-seg="' + key + '" data-v="' + it[0] + '" title="' + it[2] + '"><i class="fa-solid ' + it[1] + '"></i></button>'; }).join('') + '</div>';
   }
+  function varChips() {
+    return '<div><span class="st-lbl">Click to insert data</span><div class="flex flex-wrap gap-1">' + VARLIST.map(function (v) { return '<button type="button" class="st-btn sm !py-0.5 !px-1.5 !text-[10px]" data-vr="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div></div>';
+  }
   function props() {
     var p = $('props'), e = sel && getEl(sel);
     if (!e) {
       p.innerHTML = '<div class="st-h mb-2">Tips</div><ul class="text-xs text-slate-500 space-y-1.5 list-disc pl-4"><li>Pick a <b>size</b> at the top, then add text or images.</li><li>Click a part to edit it. Drag corners to resize.</li><li>Images can be any logo or picture. For thermal printers tick <b>Black &amp; white</b>.</li><li><b>Save</b> keeps the sticker so you can print it again, or print different stickers together from <b>Print</b>.</li></ul>';
       return;
     }
-    var h = '<div class="st-h mb-2">' + ({ text: 'Text', image: 'Image', line: 'Line', rect: 'Box' }[e.type]) + ' settings</div><div class="space-y-3">';
+    var h = '<div class="st-h mb-2">' + ({ text: 'Text', image: 'Image', line: 'Line', rect: 'Box', qr: 'QR code' }[e.type]) + ' settings</div><div class="space-y-3">';
     if (e.type === 'text') {
-      h += '<label><span class="st-lbl">Text</span><textarea id="p-text" rows="4" class="st-in" data-k="text" data-str="1"></textarea></label>';
+      h += '<label><span class="st-lbl">Text</span><textarea id="p-text" rows="4" class="st-in" data-k="text" data-str="1"></textarea></label>' + varChips();
       h += '<label><span class="st-lbl">Font</span><select class="st-in" data-k="font" data-str="1">' + Object.keys(FONTS).map(function (k) { return '<option value="' + k + '"' + (e.font === k ? ' selected' : '') + '>' + FONTS[k][0] + '</option>'; }).join('') + '</select></label>';
       h += '<div class="grid grid-cols-3 gap-2">' + fld('Size pt', 'size', e.size, { step: 0.5, min: 1 }) + fld('Spacing', 'ls', e.ls || 0, { step: 0.1 }) + fld('Line', 'lh', e.lh || 1.15, { step: 0.05, min: 0.5 }) + '</div>';
       h += '<div class="flex gap-1">' +
@@ -427,6 +453,9 @@
         '<input type="color" data-k="color" data-str="1" value="' + e.color + '" class="h-[1.8rem] w-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer" title="Colour"></div>';
       h += seg('align', e.align, [['left', 'fa-align-left', 'Left'], ['center', 'fa-align-center', 'Centre'], ['right', 'fa-align-right', 'Right']]);
       h += seg('valign', e.valign || 'top', [['top', 'fa-arrow-up', 'Top'], ['middle', 'fa-grip-lines', 'Middle'], ['bottom', 'fa-arrow-down', 'Bottom']]);
+    }
+    if (e.type === 'qr') {
+      h += '<label><span class="st-lbl">What the QR holds</span><textarea id="p-text" rows="2" class="st-in" data-k="text" data-str="1"></textarea></label>' + varChips() + '<div class="text-[10px] text-slate-400 font-semibold">Empty QR (for example no store link) is simply left blank.</div>';
     }
     if (e.type === 'image') {
       h += '<button type="button" id="p-repl" class="st-btn sm w-full"><i class="fa-solid fa-image"></i> Replace image</button>';
@@ -465,7 +494,11 @@
   });
   $('props').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return; var e = getEl(sel); if (!e) return;
-    if (b.dataset.tog) { e[b.dataset.tog] = !e[b.dataset.tog]; refreshNode(e); props(); commit(); }
+    if (b.dataset.vr) {
+      var ta = $('p-text'); if (!ta) return; var a = ta.selectionStart || 0, z = ta.selectionEnd || 0, v = '{' + b.dataset.vr + '}';
+      ta.value = ta.value.slice(0, a) + v + ta.value.slice(z); e.text = ta.value; ta.focus(); ta.selectionStart = ta.selectionEnd = a + v.length;
+      refreshNode(e); overlay(); layers(); markDirty(); commit();
+    } else if (b.dataset.tog) { e[b.dataset.tog] = !e[b.dataset.tog]; refreshNode(e); props(); commit(); }
     else if (b.dataset.seg) { e[b.dataset.seg] = b.dataset.v; refreshNode(e); props(); commit(); }
     else if (b.dataset.act) act(b.dataset.act, e);
   });
@@ -586,7 +619,10 @@
     queue.push(q);
   }
   function openPrint() {
-    queue = []; pushQueue(S, 1);
+    queue = [];
+    if (JOB.items && S.id === JOB.design_id) { JOB.items.forEach(function (it) { queue.push({ name: it.label, w: S.w, h: S.h, cols: S.cols, gap: S.gap, els: clone(S.els), vars: it.vars, qty: it.qty }); }); }
+    else pushQueue(S, 1);
+    $('pm-edit').classList.toggle('hidden', !(JOB.items && S.id === JOB.design_id));
     applyProfile(S);
     $('pm').classList.remove('hidden'); refreshPrint();
   }
@@ -656,7 +692,7 @@
     var iw = rot ? q.h : q.w, ih = rot ? q.w : q.h;
     var c = document.createElement('div');
     c.style.cssText = 'position:relative;flex:none;overflow:hidden;width:' + cw + 'mm;height:' + ch + 'mm';
-    var L = labelNode(q, cut), ox = (cw - iw) / 2, oy = (ch - ih) / 2;
+    var L = labelNode(q, cut, q.vars), ox = (cw - iw) / 2, oy = (ch - ih) / 2;
     L.style.position = 'absolute';
     if (rot === 'cw') { L.style.transformOrigin = '0 0'; L.style.transform = 'rotate(90deg)'; L.style.left = (ox + iw) + 'mm'; L.style.top = oy + 'mm'; }
     else if (rot === 'ccw') { L.style.transformOrigin = '0 0'; L.style.transform = 'rotate(-90deg)'; L.style.left = ox + 'mm'; L.style.top = (oy + ih) + 'mm'; }
@@ -741,6 +777,19 @@
 
   /* ---------- start ---------- */
   load(null); renderSaved();
+  if (JOB.design_id) {
+    var jd = designs.filter(function (x) { return x.id === JOB.design_id; })[0];
+    if (jd) {
+      load(jd);
+      $('job-bar').classList.remove('hidden'); $('job-t').textContent = JOB.title + ' - ' + JOB.count + ' sticker' + (JOB.count === 1 ? '' : 's'); $('job-back').href = JOB.back || '/';
+      $('job-reset').onclick = function () {
+        if (!confirm('Put this label back to the original layout? Your changes to it are lost.')) return;
+        post(URL_RESET, { id: S.id }).then(function (j) { var k = j.design; designs = designs.map(function (x) { return x.id === k.id ? k : x; }); load(k); toast('Label reset'); }).catch(function (e) { toast('Could not reset: ' + e.message); });
+      };
+      $('pm-edit').onclick = closePrint;
+      setTimeout(function () { fit(); openPrint(); }, 120);
+    }
+  }
   if (!window.__stNoStart) { setTimeout(fit, 50); }
 })();
 </script>

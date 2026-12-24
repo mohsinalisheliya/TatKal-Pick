@@ -9,6 +9,9 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 
+from django.http import HttpResponse
+
+from .labels import build_job, logo_url, reset_design
 from .models import PrintProfile, StickerDesign
 
 admin_only = role_required('admin')
@@ -37,8 +40,9 @@ def _apply(d, data):
 
 @admin_only
 def sticker_home(request):
+    job = build_job(request)                      # creates the ready-made label design on first use
     designs = [d.as_dict() for d in StickerDesign.objects.all()]
-    return render(request, 'stickers/designer.html', {'designs': designs, 'profiles': [p.as_dict() for p in PrintProfile.objects.all()], 'active_page': 'stickers'})
+    return render(request, 'stickers/designer.html', {'designs': designs, 'profiles': [p.as_dict() for p in PrintProfile.objects.all()], 'job': job, 'active_page': 'stickers'})
 
 
 @admin_only
@@ -114,3 +118,34 @@ def profile_delete(request):
     w, h = _size(data)
     PrintProfile.objects.filter(width_mm=w, height_mm=h).delete()
     return JsonResponse({'ok': True})
+
+
+@admin_only
+def qr_png(request):
+    """QR picture for the QR part:  /stickers/qr/?d=text"""
+    import io
+    import qrcode
+    text = (request.GET.get('d') or '')[:500]
+    qr = qrcode.QRCode(box_size=10, border=1, error_correction=qrcode.constants.ERROR_CORRECT_L)
+    qr.add_data(text)
+    qr.make(fit=True)
+    buf = io.BytesIO()
+    qr.make_image(fill_color='black', back_color='white').save(buf, format='PNG')
+    resp = HttpResponse(buf.getvalue(), content_type='image/png')
+    resp['Cache-Control'] = 'private, max-age=86400'
+    return resp
+
+
+@admin_only
+@require_POST
+def design_reset(request):
+    """Puts a ready-made label (product / storage box) back to its original layout."""
+    try:
+        pk = json.loads(request.body).get('id')
+    except ValueError:
+        pk = None
+    d = StickerDesign.objects.filter(pk=pk).first()
+    if not d or not d.kind:
+        return JsonResponse({'error': 'This is not a ready-made label.'}, status=400)
+    reset_design(d, logo_url(request))
+    return JsonResponse({'ok': True, 'design': d.as_dict()})

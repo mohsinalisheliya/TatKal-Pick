@@ -9,4 +9,6 @@ urlpatterns = [
     path('examples/', views.design_examples, name='sticker_examples'),
     path('profile/save/', views.profile_save, name='sticker_profile_save'),
     path('profile/delete/', views.profile_delete, name='sticker_profile_delete'),
+    path('qr/', views.qr_png, name='sticker_qr'),
+    path('reset/', views.design_reset, name='sticker_reset'),
 ]

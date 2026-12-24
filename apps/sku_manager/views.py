@@ -1007,6 +1007,17 @@ def box_delete(request, pk):
 
 @login_required(login_url='login')
 def box_labels_print(request):
+    # -> Sticker Print (one place for all label printing). Other roles keep this page.
+    try:
+        from accounts.decorators import get_role
+        if get_role(request.user) == 'admin':
+            from django.http import HttpResponseRedirect
+            from django.urls import reverse
+            _q = request.GET.copy()
+            _q['type'] = 'box'
+            return HttpResponseRedirect(reverse('stickers_home') + '?' + _q.urlencode())
+    except Exception:
+        pass
     """Generates printable thermal label sheets (2 stickers per box) for Storage Units with Custom & Bulk selection."""
     boxes = StorageBox.objects.all().order_by('name')
     
@@ -1207,6 +1218,18 @@ def scan_dispatch(request, sku):
 
 @login_required(login_url='login')
 def sku_print_label(request, pk):
+    # -> Sticker Print (one place for all label printing). Other roles keep this page.
+    try:
+        from accounts.decorators import get_role
+        if get_role(request.user) == 'admin':
+            from django.http import HttpResponseRedirect
+            from django.urls import reverse
+            _q = request.GET.copy()
+            _q['type'] = 'sku'
+            _q['pk'] = str(pk)
+            return HttpResponseRedirect(reverse('stickers_home') + '?' + _q.urlencode())
+    except Exception:
+        pass
     item = get_object_or_404(JewelrySKU.objects.select_related('storage_box'), pk=pk)
     settings_obj = AppSettings.get_settings()
     batches = list(item.batches.order_by('-created_at', '-pk'))

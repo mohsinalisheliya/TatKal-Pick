@@ -9,6 +9,7 @@ class StickerDesign(models.Model):
     cols = models.PositiveSmallIntegerField(default=1)               # stickers across the roll
     gap_mm = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     elements = models.JSONField(default=list)                        # [{type: text|image|line|rect, x, y, w, h, ...}]
+    kind = models.CharField(max_length=12, blank=True, default='')   # '' = your own | sku | box (ready-made label)
     created_at = models.DateTimeField(auto_now_add=True)     
     updated_at = models.DateTimeField(auto_now=True)   
     
@@ -20,7 +21,7 @@ class StickerDesign(models.Model):
 
     def as_dict(self):
         return {'id': self.pk, 'name': self.name, 'w': float(self.width_mm), 'h': float(self.height_mm),
-                'cols': self.cols, 'gap': float(self.gap_mm), 'els': self.elements}
+                'cols': self.cols, 'gap': float(self.gap_mm), 'els': self.elements, 'kind': self.kind}
 
 
 class PrintProfile(models.Model):
