@@ -13,7 +13,8 @@ urlpatterns = [
     path('import/', include('importer.urls')),
     path('prices/', include('pricelist.urls')),
     path('stickers/', include('stickers.urls')),
-    path('', include('sku_manager.urls')),    
+    path('', include('sku_manager.urls')),  
+    path('fbp/', include('fbp.urls')),  
 ]        
 
 if settings.DEBUG:
