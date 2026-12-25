@@ -1,0 +1,33 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}FBP{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<div class="grid gap-3 md:grid-cols-3 mb-4">
+  {% for c in cards %}
+  <a href="{% url 'fbp_stock' %}?platform={{ c.code }}" class="fb-card block no-underline hover:border-amber-500">
+    <div class="flex items-center justify-between"><div class="fb-h">{{ c.name }}</div><span class="fb-tag {% if c.low %}warn{% else %}ok{% endif %}">{{ c.low }} low</span></div>
+    <div class="fb-h text-3xl mt-2">{{ c.at }} <span class="fb-mut font-semibold">units at platform</span></div>
+    <div class="fb-mut mt-1">{{ c.listings }} listing{{ c.listings|pluralize }} &middot; {{ c.sold }} sold &middot; {{ c.open }} open shipment{{ c.open|pluralize }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% if alerts %}
+<div class="fb-card mb-4 !border-amber-500/50">
+  <div class="fb-h mb-2"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Running low at the platform</div>
+  <table class="fb-tbl"><tr><th>Product</th><th>Platform</th><th>At platform</th><th>In your warehouse</th><th></th></tr>
+  {% for a in alerts %}<tr><td><b>{{ a.l.sku.sku }}</b> <span class="fb-mut">{{ a.l.sku.name }}</span></td><td>{{ a.l.get_platform_display }}</td><td><b>{{ a.at }}</b></td><td>{{ a.warehouse }}</td>
+  <td class="text-right">{% if a.suggest %}<a class="fb-btn sm" href="{% url 'fbp_shipment_new' %}?platform={{ a.l.platform }}&add={{ a.l.sku_id }}:{{ a.suggest }}">Send {{ a.suggest }} more</a>{% else %}<span class="fb-mut">no stock to send</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+<div class="fb-card">
+  <div class="fb-h mb-2">Recent shipments</div>
+  <table class="fb-tbl"><tr><th>Code</th><th>Platform</th><th>Status</th><th>Units</th><th>Cartons</th><th>Created</th></tr>
+  {% for s in shipments %}<tr><td><a class="font-black text-amber-600" href="{% url 'fbp_shipment' s.pk %}">{{ s.code }}</a></td><td>{{ s.get_platform_display }}</td>
+  <td><span class="fb-tag {% if s.status == 'draft' %}warn{% elif s.status == 'shipped' %}blue{% elif s.status == 'cancelled' %}bad{% else %}ok{% endif %}">{{ s.get_status_display }}</span></td><td>{{ s.units }}</td><td>{{ s.boxes }}</td><td class="fb-mut">{{ s.created_at|date:"d M Y" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="fb-mut">No shipments yet. Add your product info under <b>Listings &amp; info</b>, then press <b>+ New shipment</b>.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

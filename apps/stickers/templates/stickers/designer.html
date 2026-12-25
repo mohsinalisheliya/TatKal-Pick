@@ -223,8 +223,8 @@
   /* ---------- state ---------- */
   var designs = DATA.slice();
   var JOB = JSON.parse($('st-job').textContent) || {};
-  var SAMPLE = { sku: 'TP-RING-001', name: 'Gold Plated Ring', name_upper: 'GOLD PLATED RING', batch: 'B-0001', mrp: '499', category: 'Rings', size: 'Free Size', color: 'Gold', box: 'BOX-A1', description: 'Rings shelf', brand: 'Brand', store_url: 'https://example.com', store_text: 'VISIT STORE' };
-  var VARLIST = [['sku', 'SKU'], ['name', 'Name'], ['name_upper', 'NAME CAPS'], ['batch', 'Batch'], ['mrp', 'Price'], ['category', 'Category'], ['size', 'Size'], ['color', 'Colour'], ['box', 'Box'], ['description', 'Box note'], ['brand', 'Brand'], ['store_url', 'Store link'], ['store_text', 'Visit store']];
+  var SAMPLE = { sku: 'TP-RING-001', name: 'Gold Plated Ring', name_upper: 'GOLD PLATED RING', batch: 'B-0001', mrp: '499', category: 'Rings', size: 'Free Size', color: 'Gold', box: 'BOX-A1', description: 'Rings shelf', brand: 'Brand', store_url: 'https://example.com', store_text: 'VISIT STORE', carton: 'FBP-AMZ-0001-B1', boxno: '1', boxes: '2', platform_name: 'Amazon FBA', destination: 'AMD2 Ahmedabad', units: '40', date: '25 Dec 2026', reference: 'FBA15XYZ', barcode: 'X001ABCDEF', platform_sku: 'RNG-GLD-001', product_id: 'B0ABC12345' };
+  var VARLIST = [['sku', 'SKU'], ['name', 'Name'], ['name_upper', 'NAME CAPS'], ['batch', 'Batch'], ['mrp', 'Price'], ['category', 'Category'], ['size', 'Size'], ['color', 'Colour'], ['box', 'Box'], ['description', 'Box note'], ['brand', 'Brand'], ['store_url', 'Store link'], ['store_text', 'Visit store'], ['carton', 'Carton code'], ['boxno', 'Carton no'], ['boxes', 'Cartons'], ['platform_name', 'Platform'], ['destination', 'Centre'], ['units', 'Units'], ['date', 'Date'], ['reference', 'Shipment ID'], ['barcode', 'FNSKU'], ['platform_sku', 'Platform SKU'], ['product_id', 'ASIN/FSN']];
   var CURV = null;
   function edVars() { return (JOB.items && JOB.items.length) ? Object.assign({}, SAMPLE, JOB.items[0].vars) : SAMPLE; }
   function sub(t) {

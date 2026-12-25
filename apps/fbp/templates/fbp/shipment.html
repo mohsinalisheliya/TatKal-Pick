@@ -1,0 +1,49 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}{{ sh.code }}{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<div class="fb-card mb-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <div><div class="fb-h text-2xl">{{ sh.code }}</div><div class="fb-mut">{{ sh.get_platform_display }} &middot; {{ sh.units }} units &middot; {{ sh.boxes }} carton{{ sh.boxes|pluralize }}</div></div>
+    <span class="fb-tag {% if sh.status == 'draft' %}warn{% elif sh.status == 'shipped' %}blue{% elif sh.status == 'cancelled' %}bad{% else %}ok{% endif %}">{{ sh.get_status_display }}</span>
+    <div class="ml-auto flex flex-wrap gap-2">
+      {% if sh.status != 'cancelled' %}<a class="fb-btn" href="{% url 'stickers_home' %}?type=fbp&pk={{ sh.pk }}"><i class="fa-solid fa-qrcode"></i> Print carton labels</a>{% endif %}
+      {% if sh.status == 'draft' %}<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}">{% csrf_token %}<input type="hidden" name="do" value="send"><button class="fb-btn pri" onclick="return confirm('Take these units out of your stock now?')">Send &amp; take stock</button></form>{% endif %}
+      {% if sh.status == 'draft' or sh.status == 'shipped' %}<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}">{% csrf_token %}<input type="hidden" name="do" value="cancel"><button class="fb-btn dng" onclick="return confirm('Cancel this shipment?{% if sh.status == 'shipped' %} Stock goes back to your batches.{% endif %}')">Cancel</button></form>{% endif %}
+      {% if sh.status == 'received' or sh.status == 'shipped' %}<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}">{% csrf_token %}<input type="hidden" name="do" value="close"><button class="fb-btn">Close</button></form>{% endif %}
+      {% if sh.status == 'draft' or sh.status == 'cancelled' %}<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}">{% csrf_token %}<input type="hidden" name="do" value="delete"><button class="fb-btn dng" onclick="return confirm('Delete?')">Delete</button></form>{% endif %}
+    </div>
+  </div>
+  <div class="fb-mut mt-2">Cartons: {% for c in sh.carton_codes %}<a class="font-bold text-amber-600" href="{% url 'fbp_carton' c %}">{{ c }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+</div>
+
+<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}">{% csrf_token %}
+<div class="fb-card mb-4 overflow-x-auto">
+  <div class="fb-h mb-2">Products</div>
+  <table class="fb-tbl"><tr><th>Product</th><th>Platform IDs</th><th>Sent</th>{% if sh.status == 'shipped' %}<th>Platform counted</th>{% endif %}{% if sh.status == 'received' or sh.status == 'closed' %}<th>Received</th>{% endif %}<th>Sold</th><th>Lost</th><th>Back</th><th>At platform</th></tr>
+  {% for it in sh.items.all %}<tr><td><b>{{ it.sku.sku }}</b><div class="fb-mut">{{ it.sku.name }}</div></td>
+  <td class="fb-mut">{{ it.ids }}</td>
+  <td>{{ it.qty_sent }}</td>
+  {% if sh.status == 'shipped' %}<td><input name="rc_{{ it.pk }}" type="number" min="0" value="{{ it.qty_sent }}" class="fb-in !w-20"></td>{% endif %}
+  {% if sh.status == 'received' or sh.status == 'closed' %}<td>{{ it.base_qty }}{% if it.short %} <span class="fb-tag bad">{{ it.short }} short</span>{% endif %}</td>{% endif %}
+  <td>{{ it.sold }}</td><td>{{ it.lost }}</td><td>{{ it.returned }}</td><td><b>{{ it.at_platform }}</b></td></tr>{% endfor %}
+  </table>
+  {% if sh.status == 'shipped' %}<input type="hidden" name="do" value="receive"><button class="fb-btn pri mt-3">Mark received (use the counts above)</button>{% endif %}
+</div>
+</form>
+
+<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}" class="fb-card">{% csrf_token %}<input type="hidden" name="do" value="meta">
+  <div class="fb-h mb-2">Details</div>
+  <div class="grid gap-3 md:grid-cols-5">
+    <div><label class="fb-lbl">Fulfilment centre</label><input name="destination" value="{{ sh.destination }}" class="fb-in"></div>
+    <div><label class="fb-lbl">Platform shipment ID</label><input name="reference" value="{{ sh.reference }}" class="fb-in"></div>
+    <div><label class="fb-lbl">Courier</label><input name="carrier" value="{{ sh.carrier }}" class="fb-in"></div>
+    <div><label class="fb-lbl">Tracking</label><input name="tracking" value="{{ sh.tracking }}" class="fb-in"></div>
+    <div><label class="fb-lbl">Cartons</label><input name="boxes" type="number" min="1" value="{{ sh.boxes }}" class="fb-in" {% if sh.status != 'draft' %}disabled{% endif %}></div>
+    <div class="md:col-span-5"><label class="fb-lbl">Notes</label><input name="notes" value="{{ sh.notes }}" class="fb-in"></div>
+  </div>
+  <button class="fb-btn mt-3">Save details</button>
+</form>
+</div>
+{% endblock %}

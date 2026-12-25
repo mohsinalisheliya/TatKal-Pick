@@ -1,0 +1,31 @@
+<style>
+.fb-card{border-radius:1rem;border:1px solid #e2e8f0;background:#fff;padding:1rem}
+.dark .fb-card{border-color:#1e293b;background:#0f172a}
+.fb-in{width:100%;border-radius:.6rem;border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:.45rem .65rem;font-size:.85rem}
+.dark .fb-in{background:#020617;border-color:#334155;color:#f1f5f9}
+.fb-chk{accent-color:#f59e0b;width:1rem;height:1rem}
+.fb-lbl{display:block;font-size:.65rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:.2rem}
+.fb-btn{display:inline-flex;align-items:center;gap:.4rem;border-radius:.6rem;border:1px solid #cbd5e1;padding:.45rem .85rem;font-size:.8rem;font-weight:800;color:#334155;background:transparent;cursor:pointer}
+.dark .fb-btn{border-color:#334155;color:#e2e8f0}
+.fb-btn:hover{border-color:#f59e0b}
+.fb-btn.pri{background:#f59e0b;border-color:#f59e0b;color:#0f172a}
+.fb-btn.dng{color:#e11d48}
+.fb-tab{padding:.45rem .9rem;border-radius:.6rem;font-size:.8rem;font-weight:800;color:#64748b;text-decoration:none}
+.fb-tab.on{background:#f59e0b;color:#0f172a}
+.fb-tbl{width:100%;font-size:.82rem;border-collapse:collapse}
+.fb-tbl th{text-align:left;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:.4rem .5rem}
+.fb-tbl td{padding:.5rem;border-top:1px solid #e2e8f0}
+.dark .fb-tbl td{border-color:#1e293b}
+.fb-tag{display:inline-block;border-radius:999px;padding:.1rem .55rem;font-size:.68rem;font-weight:800;background:#e2e8f0;color:#334155}
+.fb-tag.ok{background:#d1fae5;color:#065f46}.fb-tag.warn{background:#fef3c7;color:#92400e}.fb-tag.bad{background:#ffe4e6;color:#9f1239}.fb-tag.blue{background:#dbeafe;color:#1e40af}
+.fb-h{font-weight:900;color:#0f172a}.dark .fb-h{color:#fff}
+.fb-mut{color:#64748b;font-size:.75rem}
+</style>
+<div class="flex flex-wrap items-center gap-2 mb-4">
+  <h1 class="fb-h text-xl mr-3"><i class="fa-solid fa-boxes-packing text-amber-500"></i> FBP <span class="fb-mut font-semibold">Fulfilled by Platform</span></h1>
+  <a class="fb-tab {% if tab == 'home' %}on{% endif %}" href="{% url 'fbp_home' %}">Overview</a>
+  <a class="fb-tab {% if tab == 'stock' %}on{% endif %}" href="{% url 'fbp_stock' %}">Stock at platform</a>
+  <a class="fb-tab {% if tab == 'listings' %}on{% endif %}" href="{% url 'fbp_listings' %}">Listings &amp; info</a>
+  <a class="fb-tab {% if tab == 'new' %}on{% endif %}" href="{% url 'fbp_shipment_new' %}">+ New shipment</a>
+  <form method="get" action="{% url 'fbp_find' %}" class="ml-auto flex gap-1"><input name="code" class="fb-in !w-48" placeholder="Scan / type FBP code" autocomplete="off"><button class="fb-btn">Go</button></form>
+</div>

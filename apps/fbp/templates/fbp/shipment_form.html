@@ -1,0 +1,48 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}New FBP shipment{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<form method="post" id="sf" class="fb-card space-y-4">{% csrf_token %}
+  <div class="fb-h">New send-in shipment</div>
+  <div class="grid gap-3 md:grid-cols-4">
+    <div><label class="fb-lbl">Platform</label><select name="platform" class="fb-in">{% for c, n in platforms %}<option value="{{ c }}" {% if c == plat %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label class="fb-lbl">Fulfilment centre</label><input name="destination" class="fb-in" placeholder="e.g. AMD2 Ahmedabad"></div>
+    <div><label class="fb-lbl">Platform shipment ID</label><input name="reference" class="fb-in"></div>
+    <div><label class="fb-lbl">Cartons</label><input name="boxes" type="number" min="1" value="1" class="fb-in"></div>
+    <div><label class="fb-lbl">Courier</label><input name="carrier" class="fb-in"></div>
+    <div class="md:col-span-3"><label class="fb-lbl">Notes</label><input name="notes" class="fb-in"></div>
+  </div>
+  <div>
+    <div class="fb-lbl">Products to send</div>
+    <div id="rows" class="space-y-2"></div>
+    <datalist id="dl"></datalist>
+    <button type="button" id="addrow" class="fb-btn mt-2">+ Add product</button>
+  </div>
+  <input type="hidden" name="items" id="items">
+  <div class="fb-mut">Nothing is taken from your stock yet. That happens when you press <b>Send &amp; take stock</b> on the next page.</div>
+  <button class="fb-btn pri">Create draft</button>
+</form>
+{{ skus|json_script:"fb-skus" }}{{ pre|json_script:"fb-pre" }}
+<script>
+(function(){
+  var S=JSON.parse(document.getElementById('fb-skus').textContent), PRE=JSON.parse(document.getElementById('fb-pre').textContent), by={};
+  var dl=document.getElementById('dl'), rows=document.getElementById('rows');
+  S.forEach(function(s){var o=document.createElement('option');var k=s.sku+' - '+s.name+' (stock '+s.stock+')';o.value=k;dl.appendChild(o);by[k]=s;});
+  function add(sku,qty){
+    var d=document.createElement('div');d.className='flex gap-2';
+    d.innerHTML='<input list="dl" class="fb-in" placeholder="Type SKU or name"><input type="number" min="1" value="'+(qty||1)+'" class="fb-in !w-24"><button type="button" class="fb-btn dng">&times;</button>';
+    var i=d.children[0]; if(sku){S.forEach(function(s){if(s.id===sku)i.value=s.sku+' - '+s.name+' (stock '+s.stock+')';});}
+    d.children[2].onclick=function(){d.remove();}; rows.appendChild(d);
+  }
+  document.getElementById('addrow').onclick=function(){add();};
+  if(PRE.length)PRE.forEach(function(p){add(p.sku,p.qty);}); else add();
+  document.getElementById('sf').onsubmit=function(){
+    var out=[];Array.prototype.forEach.call(rows.children,function(r){var s=by[r.children[0].value];if(s)out.push({sku:s.id,qty:+r.children[1].value||0});});
+    if(!out.length){alert('Pick at least one product from the list.');return false;}
+    document.getElementById('items').value=JSON.stringify(out);
+  };
+})();
+</script>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}FBP listings{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<div class="flex items-center gap-2 mb-3">
+  <a class="fb-tab {% if not plat %}on{% endif %}" href="?">All</a>
+  {% for c, n in platforms %}<a class="fb-tab {% if plat == c %}on{% endif %}" href="?platform={{ c }}">{{ n }}</a>{% endfor %}
+  <a class="fb-btn pri ml-auto" href="{% url 'fbp_listing_new' %}?platform={{ plat|default:'amazon' }}">+ Add listing</a>
+</div>
+<div class="fb-card overflow-x-auto">
+<table class="fb-tbl"><tr><th>Product</th><th>Platform</th><th>Platform SKU</th><th>ASIN / FSN</th><th>FNSKU / barcode</th><th>Price</th><th>Est. profit / unit</th><th></th></tr>
+{% for l in items %}<tr>
+<td><b>{{ l.sku.sku }}</b><div class="fb-mut">{{ l.sku.name }}</div></td><td>{{ l.get_platform_display }}{% if not l.is_active %} <span class="fb-tag bad">off</span>{% endif %}</td>
+<td>{{ l.platform_sku|default:"-" }}</td><td>{{ l.product_id|default:"-" }}</td><td>{{ l.barcode|default:"-" }}</td><td>{{ l.price }}</td>
+<td><span class="fb-tag {% if l.profit > 0 %}ok{% else %}bad{% endif %}">{{ l.profit }}</span></td>
+<td class="text-right whitespace-nowrap"><a class="fb-btn" href="{% url 'stickers_home' %}?type=fbpu&pk={{ l.pk }}&copies=2" title="Print the product barcode sticker"><i class="fa-solid fa-barcode"></i> Label</a> <a class="fb-btn" href="{% url 'fbp_listing_edit' l.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="8" class="fb-mut">No listings yet.</td></tr>{% endfor %}
+</table></div>
+</div>
+{% endblock %}

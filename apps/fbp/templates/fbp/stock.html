@@ -1,0 +1,25 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}FBP stock{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<div class="flex items-center gap-2 mb-3">
+  <a class="fb-tab {% if not plat %}on{% endif %}" href="?">All</a>
+  {% for c, n in platforms %}<a class="fb-tab {% if plat == c %}on{% endif %}" href="?platform={{ c }}">{{ n }}</a>{% endfor %}
+  <a class="fb-btn ml-auto" href="{% url 'fbp_stock_csv' %}"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+</div>
+<div class="fb-card overflow-x-auto">
+<table class="fb-tbl"><tr><th>Product</th><th>Platform</th><th>Sent</th><th>Sold</th><th>Lost</th><th>Back</th><th>At platform</th><th>Warehouse</th><th>Update</th></tr>
+{% for r in rows %}<tr>
+<td><b>{{ r.l.sku.sku }}</b><div class="fb-mut">{{ r.l.sku.name }}</div></td><td>{{ r.l.get_platform_display }}</td>
+<td>{{ r.sent }}</td><td>{{ r.sold }}</td><td>{{ r.lost }}</td><td>{{ r.returned }}</td>
+<td><span class="fb-tag {% if r.low %}warn{% else %}ok{% endif %}">{{ r.at }}</span></td><td>{{ r.warehouse }}</td>
+<td><form method="post" class="flex gap-1">{% csrf_token %}<input type="hidden" name="sku" value="{{ r.l.sku_id }}"><input type="hidden" name="platform" value="{{ r.l.platform }}">
+<select name="kind" class="fb-in !w-28"><option value="sold">Sold</option><option value="lost">Lost</option><option value="returned">Return</option></select>
+<input name="qty" type="number" min="1" value="1" class="fb-in !w-16"><button class="fb-btn">OK</button></form></td></tr>
+{% empty %}<tr><td colspan="9" class="fb-mut">Add a listing first (Listings &amp; info).</td></tr>{% endfor %}
+</table></div>
+<div class="fb-card mt-4"><div class="fb-h mb-2">Latest changes</div>
+<table class="fb-tbl">{% for m in moves %}<tr><td class="fb-mut">{{ m.at|date:"d M H:i" }}</td><td>{{ m.item.sku.sku }}</td><td>{{ m.get_kind_display }} &times; {{ m.qty }}</td><td class="fb-mut">{{ m.item.shipment.code }}</td></tr>{% empty %}<tr><td class="fb-mut">Nothing yet.</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

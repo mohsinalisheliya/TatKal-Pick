@@ -6,7 +6,9 @@ from django.urls import NoReverseMatch, reverse
 
 from .models import StickerDesign
 
-KINDS = {'sku': 'Product label (auto)', 'box': 'Storage box label (auto)'}
+KINDS = {'sku': 'Product label (auto)', 'box': 'Storage box label (auto)',
+         'fbp': 'FBP carton label (auto)', 'fbpu': 'FBP product barcode label (auto)'}
+SIZES = {'fbp': (100, 50, 1, 0)}      # width, height, across, gap  (others: 50 x 25, 2 across, 3 gap)
 _n = [0]
 
 
@@ -31,6 +33,24 @@ def _line(x, y, w, h=0.25):
 
 def default_elements(kind, logo_url=''):
     _n[0] = 0
+    if kind == 'fbp':
+        return [
+            _qr(3, 5, 40, 40, '{carton}'),
+            _text(47, 3, 50, 6, 'FULFILLED BY PLATFORM', 7, bold=True, color='#444444', ls=0.3),
+            _text(47, 9, 50, 8, '{platform_name}', 14, bold=True),
+            _text(47, 19, 50, 9, '{carton}', 13, font='mono', bold=True),
+            _line(47, 29.5, 50),
+            _text(47, 31, 50, 6, 'BOX {boxno} OF {boxes}', 11, bold=True),
+            _text(47, 38, 50, 5, 'To: {destination}', 7),
+            _text(47, 43, 50, 5, '{units} units  {date}', 7),
+        ]
+    if kind == 'fbpu':
+        return [
+            _qr(1.2, 3.5, 18, 18, '{barcode}'),
+            _text(20.7, 3, 28.1, 5, '{barcode}', 7.5, font='mono', bold=True),
+            _text(20.7, 9, 28.1, 4, '{platform_sku}', 6, font='mono'),
+            _text(20.7, 13.5, 28.1, 8, '{name}', 5.5, bold=True),
+        ]
     if kind == 'box':
         return [
             _qr(1.5, 3, 19, 19, 'BOX:{box}'),
@@ -62,7 +82,8 @@ def ensure_design(kind, logo_url=''):
     d = StickerDesign.objects.filter(kind=kind).first()
     if d:
         return d
-    d = StickerDesign(kind=kind, name=KINDS[kind], width_mm=50, height_mm=25, cols=2, gap_mm=3,
+    w, h, c, g = SIZES.get(kind, (50, 25, 2, 3))
+    d = StickerDesign(kind=kind, name=KINDS[kind], width_mm=w, height_mm=h, cols=c, gap_mm=g,
                       elements=default_elements(kind, logo_url))
     d.save()
     return d
@@ -75,9 +96,9 @@ def reset_design(d, logo_url=''):
     return d
 
 
-def _model(name):
+def _model(name, app='sku_manager'):
     try:
-        return dj_apps.get_model('sku_manager', name)
+        return dj_apps.get_model(app, name)
     except LookupError:
         return None
 
@@ -127,6 +148,13 @@ def build_job(request):
     kind = request.GET.get('type', '')
     if kind not in KINDS:
         return {}
+    if kind in ('fbp', 'fbpu'):
+        job = _fbp_job(request, kind)
+        if not job:
+            return {}
+        d = ensure_design(kind)
+        job.update({'kind': kind, 'design_id': d.pk, 'count': sum(i['qty'] for i in job['items'])})
+        return job
     s = _settings()
     brand = (getattr(s, 'brand_name', '') or '') if s else ''
     store = (getattr(s, 'meesho_store_url', '') or '') if s else ''
@@ -171,3 +199,37 @@ def build_job(request):
     d = ensure_design(kind, logo)
     return {'kind': kind, 'design_id': d.pk, 'title': title, 'items': items, 'back': back,
             'count': sum(i['qty'] for i in items)}
+
+
+def _fbp_job(request, kind):
+    pk = request.GET.get('pk', '')
+    if not pk.isdigit():
+        return None
+    if kind == 'fbp':
+        Sh = _model('FBPShipment', 'fbp')
+        sh = Sh.objects.filter(pk=pk).first() if Sh else None
+        if not sh:
+            return None
+        copies = _int(request.GET.get('copies'), 1, 20, 1)
+        n = sh.boxes
+        items = [{'label': c, 'qty': copies, 'vars': {
+            'carton': c, 'boxno': str(i), 'boxes': str(n), 'platform_name': sh.get_platform_display(),
+            'destination': sh.destination, 'units': str(sh.units), 'date': sh.created_at.strftime('%d %b %Y'),
+            'reference': sh.reference}} for i, c in enumerate(sh.carton_codes, 1)]
+        return {'title': 'Carton labels for ' + sh.code, 'items': items, 'back': _url_args('fbp_shipment', sh.pk)}
+    L = _model('FBPListing', 'fbp')
+    l = L.objects.select_related('sku').filter(pk=pk).first() if L else None
+    if not l:
+        return None
+    copies = _int(request.GET.get('copies'), 1, 500, 2)
+    code = l.barcode or l.platform_sku or l.sku.sku
+    return {'title': 'Barcode label for ' + l.sku.sku, 'back': _url('fbp_listings'), 'items': [{'label': l.sku.sku, 'qty': copies, 'vars': {
+        'barcode': code, 'platform_sku': l.platform_sku, 'product_id': l.product_id, 'name': l.sku.name,
+        'sku': l.sku.sku, 'platform_name': l.get_platform_display()}}]}
+
+
+def _url_args(name, *args):
+    try:
+        return reverse(name, args=args)
+    except NoReverseMatch:
+        return '/'

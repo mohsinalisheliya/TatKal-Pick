@@ -1,0 +1,13 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<div class="fb-card">
+  <div class="fb-mut">Carton</div><div class="fb-h text-3xl">{{ code }}</div>
+  <div class="fb-mut mt-1">{{ sh.get_platform_display }} &middot; {{ sh.get_status_display }}{% if sh.destination %} &middot; to {{ sh.destination }}{% endif %}{% if sh.reference %} &middot; {{ sh.reference }}{% endif %}</div>
+  <table class="fb-tbl mt-3"><tr><th>Product</th><th>Qty</th></tr>{% for it in sh.items.all %}<tr><td><b>{{ it.sku.sku }}</b> <span class="fb-mut">{{ it.sku.name }}</span></td><td>{{ it.qty_sent }}</td></tr>{% endfor %}</table>
+  <div class="fb-mut mt-2">The shipment is packed in {{ sh.boxes }} carton{{ sh.boxes|pluralize }}; the list above is for the whole shipment.</div>
+  <a class="fb-btn mt-3" href="{% url 'fbp_shipment' sh.pk %}">Open shipment</a>
+</div></div>
+{% endblock %}
