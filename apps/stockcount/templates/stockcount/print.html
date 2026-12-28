@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{{ title }}</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;background:#e2e8f0}
+.bar{position:sticky;top:0;background:#0f172a;color:#e2e8f0;padding:10px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;z-index:5}
+.bar label{display:flex;align-items:center;gap:5px;font-weight:700}.bar select,.bar input[type=number]{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px}
+.bar button,.bar a{background:#f59e0b;color:#0f172a;font-weight:800;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;text-decoration:none;font-size:12px}
+.bar .g{background:#1e293b;color:#e2e8f0}
+.sheet{background:#fff;width:{% if land %}297mm{% else %}210mm{% endif %};margin:12px auto;padding:10mm}
+h1{font-size:16pt;margin:0}.meta{font-size:9pt;color:#333;margin:2px 0 8px;display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:9pt}th,td{border:.25mm solid #000;padding:1.4mm 1.6mm;vertical-align:middle}
+th{background:#eee;text-align:left;font-size:8pt}td.n{text-align:center;width:16mm}.box{margin-top:3mm;font-weight:700;font-size:10pt;page-break-after:avoid}
+td.w{height:8.5mm}tr{page-break-inside:avoid}thead{display:table-header-group}tfoot td{font-weight:700;background:#f3f3f3}
+.sign{display:flex;gap:10mm;margin-top:12mm;font-size:9pt}.sign div{flex:1;border-top:.25mm solid #000;padding-top:1mm}
+.bk{page-break-before:always}.sub{font-size:8pt;color:#444;font-weight:400}
+@page{size:A4 {% if land %}landscape{% else %}portrait{% endif %};margin:8mm}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;width:auto;padding:0}}
+</style></head><body>
+<form class="bar" method="get">
+  {% for i in sel %}<input type="hidden" name="boxes" value="{{ i }}">{% endfor %}
+  <b>Print options</b>
+  <label>Quantity in system <select name="data"><option value="1" {% if with_data %}selected{% endif %}>With data</option><option value="0" {% if not with_data %}selected{% endif %}>Without data</option></select></label>
+  {% if can_fill %}<label>Counted numbers <select name="filled"><option value="0" {% if not filled %}selected{% endif %}>Blank (write by hand)</option><option value="1" {% if filled %}selected{% endif %}>Filled in</option></select></label>{% endif %}
+  <label><input type="checkbox" name="group" value="1" {% if group %}checked{% endif %}> Group by box</label>
+  <label><input type="checkbox" name="notes" value="1" {% if notes %}checked{% endif %}> Note column</label>
+  <label>Extra blank rows <input type="number" name="blank" min="0" max="40" value="{{ blank_n }}" style="width:55px"></label>
+  <label>Paper <select name="orient"><option value="portrait" {% if not land %}selected{% endif %}>A4 portrait</option><option value="landscape" {% if land %}selected{% endif %}>A4 landscape</option></select></label>
+  <button type="submit" class="g">Update</button>
+  <button type="button" onclick="window.print()">Print / Save as PDF</button>
+</form>
+<script>
+document.querySelector('.bar').addEventListener('submit',function(e){ var f=e.target; Array.prototype.forEach.call(f.querySelectorAll('input[type=checkbox]'),function(c){ if(!c.checked){var h=document.createElement('input');h.type='hidden';h.name=c.name;h.value='0';f.appendChild(h);} }); });
+</script>
+<div class="sheet">
+  <h1>{{ title }}</h1>
+  <div class="meta"><span>Date: {{ date|date:"d M Y" }} &nbsp;&middot;&nbsp; {{ count }} product{{ count|pluralize }}</span><span>{% if with_data %}System quantity shown{% else %}Blind count (system quantity hidden){% endif %}</span></div>
+  {% for g in groups %}
+    {% if group and g.box %}<div class="box {% if not forloop.first %}{% endif %}">Box: {{ g.box }}</div>{% elif group %}<div class="box">No box</div>{% endif %}
+    <table><thead><tr><th>SKU</th><th>Product</th>{% if with_data %}<th class="n">System</th>{% endif %}<th class="n">Good<br><span class="sub">not damaged</span></th><th class="n">Damaged</th><th class="n">{{ other_label }}</th><th class="n">Total</th>{% if notes %}<th>Note</th>{% endif %}</tr></thead>
+    <tbody>{% for r in g.rows %}<tr><td class="w"><b>{{ r.sku }}</b></td><td>{{ r.name }}</td>{% if with_data %}<td class="n">{{ r.system }}</td>{% endif %}
+      <td class="n">{% if filled and r.counted %}{{ r.good }}{% endif %}</td><td class="n">{% if filled and r.counted %}{{ r.damaged }}{% endif %}</td><td class="n">{% if filled and r.counted %}{{ r.other }}{% endif %}</td><td class="n">{% if filled and r.counted %}{{ r.total }}{% endif %}</td>{% if notes %}<td>{% if filled %}{{ r.note }}{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table>
+  {% endfor %}
+  {% if blank_n %}<div class="box">Extra items found (not in the list)</div><table><thead><tr><th>SKU</th><th>Product</th>{% if with_data %}<th class="n">System</th>{% endif %}<th class="n">Good</th><th class="n">Damaged</th><th class="n">{{ other_label }}</th><th class="n">Total</th>{% if notes %}<th>Note</th>{% endif %}</tr></thead><tbody>
+    {% for x in blank_rows %}<tr><td class="w"></td><td></td>{% if with_data %}<td class="n"></td>{% endif %}<td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td>{% if notes %}<td></td>{% endif %}</tr>{% endfor %}</tbody></table>{% endif %}
+  <table style="margin-top:4mm"><tfoot><tr><td>TOTAL</td>{% if with_data %}<td class="n" style="width:auto;text-align:left">System: {{ tot.system }}</td>{% endif %}
+    <td class="n" style="width:auto">Good: {% if filled %}{{ tot.good }}{% endif %}</td><td class="n" style="width:auto">Damaged: {% if filled %}{{ tot.damaged }}{% endif %}</td><td class="n" style="width:auto">{{ other_label }}: {% if filled %}{{ tot.other }}{% endif %}</td><td class="n" style="width:auto">Total: {% if filled %}{{ tot.total }}{% endif %}</td></tr></tfoot></table>
+  <div class="sign"><div>Counted by</div><div>Checked by</div><div>Date</div></div>
+</div>
+</body></html>

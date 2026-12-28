@@ -1,0 +1,22 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}Stock count{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto p-4">
+{% include "stockcount/_nav.html" %}
+<form method="post" action="{% url 'count_new' %}" class="sc-card mb-4 grid gap-3 md:grid-cols-4 items-end">{% csrf_token %}
+  <div class="md:col-span-4 sc-h">Start a new count</div>
+  <div class="md:col-span-2"><label class="sc-lbl">Name</label><input name="name" class="sc-in" placeholder="e.g. Month end count"></div>
+  <div><label class="sc-lbl">Name of extra column</label><input name="other_label" value="Other" class="sc-in" placeholder="Other / At repair / Display"></div>
+  <div><label class="sc-lbl">Boxes (empty = all)</label><select name="boxes" multiple size="3" class="sc-in">{% for b in boxes %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select></div>
+  <label class="flex items-center gap-2 text-sm font-bold md:col-span-3"><input type="checkbox" name="include_zero" checked style="accent-color:#f59e0b"> Include products whose system stock is 0</label>
+  <button class="sc-btn pri">Start counting</button>
+</form>
+<div class="sc-card overflow-x-auto"><table class="sc-tbl"><tr><th>Count</th><th>Status</th><th>Products</th><th>System</th><th>Good</th><th>Damaged</th><th>Other</th><th>Difference</th><th></th></tr>
+{% for r in rows %}<tr><td><a class="font-black text-amber-600" href="{% url 'count_sheet' r.c.pk %}">{{ r.c.name }}</a><div class="sc-mut">{{ r.c.created_at|date:"d M Y" }} &middot; {{ r.c.scope }}</div></td>
+<td><span class="sc-tag {% if r.c.status == 'done' %}ok{% else %}warn{% endif %}">{{ r.c.get_status_display }}</span></td>
+<td>{{ r.t.counted }}/{{ r.t.lines }}</td><td>{{ r.t.system }}</td><td>{{ r.t.good }}</td><td>{{ r.t.damaged }}</td><td>{{ r.t.other }}</td>
+<td><span class="sc-tag {% if r.t.diff < 0 %}bad{% elif r.t.diff > 0 %}blue{% else %}ok{% endif %}">{{ r.t.diff }}</span></td>
+<td class="text-right whitespace-nowrap"><a class="sc-btn sm" href="{% url 'count_print' r.c.pk %}" target="_blank">Print</a></td></tr>
+{% empty %}<tr><td colspan="9" class="sc-mut">No counts yet. Start one above, or press <b>Print blank sheet</b> to count on paper first.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+<style>
+.sc-card{border-radius:1rem;border:1px solid #e2e8f0;background:#fff;padding:1rem}
+.dark .sc-card{border-color:#1e293b;background:#0f172a}
+.sc-in{width:100%;border-radius:.6rem;border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:.45rem .65rem;font-size:.85rem}
+.dark .sc-in{background:#020617;border-color:#334155;color:#f1f5f9}
+.sc-lbl{display:block;font-size:.65rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:.2rem}
+.sc-btn{display:inline-flex;align-items:center;gap:.4rem;border-radius:.6rem;border:1px solid #cbd5e1;padding:.45rem .85rem;font-size:.8rem;font-weight:800;color:#334155;background:transparent;cursor:pointer;text-decoration:none}
+.dark .sc-btn{border-color:#334155;color:#e2e8f0}
+.sc-btn:hover{border-color:#f59e0b}
+.sc-btn.pri{background:#f59e0b;border-color:#f59e0b;color:#0f172a}
+.sc-btn.dng{color:#e11d48}
+.sc-btn.sm{padding:.25rem .6rem;font-size:.72rem}
+.sc-tbl{width:100%;font-size:.82rem;border-collapse:collapse}
+.sc-tbl th{text-align:left;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:.4rem .5rem}
+.sc-tbl td{padding:.5rem;border-top:1px solid #e2e8f0;vertical-align:top}
+.dark .sc-tbl td{border-color:#1e293b}
+.sc-tag{display:inline-block;border-radius:999px;padding:.1rem .55rem;font-size:.68rem;font-weight:800;background:#e2e8f0;color:#334155}
+.sc-tag.ok{background:#d1fae5;color:#065f46}.sc-tag.warn{background:#fef3c7;color:#92400e}.sc-tag.bad{background:#ffe4e6;color:#9f1239}.sc-tag.blue{background:#dbeafe;color:#1e40af}
+.sc-h{font-weight:900;color:#0f172a}.dark .sc-h{color:#fff}
+.sc-mut{color:#64748b;font-size:.75rem}
+.sc-num{width:4.6rem;text-align:center}
+.sc-row.done td{background:rgba(16,185,129,.07)}
+</style>
+<div class="flex flex-wrap items-center gap-2 mb-4">
+  <h1 class="sc-h text-xl mr-3"><i class="fa-solid fa-clipboard-list text-amber-500"></i> Stock count</h1>
+  <a class="sc-btn" href="{% url 'count_list' %}">All counts</a>
+  <a class="sc-btn" href="{% url 'count_print_blank' %}" target="_blank"><i class="fa-solid fa-print"></i> Print blank sheet</a>
+</div>
