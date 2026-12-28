@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "backups",
     "stickers",
     "fbp",
+    "bills",
 ]
 
 MIDDLEWARE = [

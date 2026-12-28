@@ -15,6 +15,7 @@ urlpatterns = [
     path('stickers/', include('stickers.urls')),
     path('', include('sku_manager.urls')),  
     path('fbp/', include('fbp.urls')),  
+    path('bills/', include('bills.urls')),
 ]        
 
 if settings.DEBUG:
