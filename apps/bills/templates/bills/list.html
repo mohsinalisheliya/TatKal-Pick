@@ -1,0 +1,32 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}Bills{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4">
+{% include "bills/_nav.html" %}
+<div class="grid gap-3 md:grid-cols-4 mb-4">
+  <div class="bl-card"><div class="bl-mut">Bills shown</div><div class="bl-h text-2xl">{{ count }}</div></div>
+  <div class="bl-card"><div class="bl-mut">Total amount</div><div class="bl-h text-2xl">&#8377;{{ total }}</div></div>
+  <div class="bl-card"><div class="bl-mut">GST included</div><div class="bl-h text-2xl">&#8377;{{ gst }}</div></div>
+  <div class="bl-card !border-amber-500/50"><div class="bl-mut">Still to pay</div><div class="bl-h text-2xl">&#8377;{{ due }}</div></div>
+</div>
+<form method="get" class="bl-card mb-4 grid gap-2 md:grid-cols-6 items-end">
+  <div class="md:col-span-2"><label class="bl-lbl">Search</label><input name="q" value="{{ f.q }}" class="bl-in" placeholder="Supplier, bill no, SKU, note"></div>
+  <div><label class="bl-lbl">Type</label><select name="kind" class="bl-in"><option value="">All</option>{% for k, n in kinds %}<option value="{{ k }}" {% if f.kind == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div><label class="bl-lbl">Status</label><select name="status" class="bl-in"><option value="">All</option>{% for k, n in statuses %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div><label class="bl-lbl">Month</label><input type="month" name="month" value="{{ f.month }}" class="bl-in"></div>
+  <div class="flex gap-2"><button class="bl-btn pri">Filter</button><a class="bl-btn" href="{% url 'bill_csv' %}?{{ request.GET.urlencode }}" title="Export these bills">CSV</a></div>
+</form>
+<div class="bl-card overflow-x-auto">
+<table class="bl-tbl"><tr><th>Date</th><th>Supplier / shop</th><th>Type</th><th>Amount</th><th>Status</th><th>Files</th><th></th></tr>
+{% for b in bills %}<tr>
+<td class="whitespace-nowrap">{{ b.bill_date|date:"d M Y" }}</td>
+<td><a class="font-black text-amber-600" href="{% url 'bill_view' b.pk %}">{{ b.party }}</a><div class="bl-mut">{% if b.bill_no %}#{{ b.bill_no }}{% endif %}{% if b.category %} &middot; {{ b.category }}{% endif %}{% if b.sku %} &middot; {{ b.sku.sku }}{% endif %}{% if b.batch %} / {{ b.batch.batch_no }}{% endif %}</div></td>
+<td>{{ b.get_kind_display }}</td>
+<td><b>&#8377;{{ b.amount }}</b>{% if b.gst_amount %}<div class="bl-mut">GST {{ b.gst_amount }}</div>{% endif %}</td>
+<td><span class="bl-tag {% if b.status == 'paid' %}ok{% elif b.status == 'partial' %}warn{% else %}bad{% endif %}">{{ b.get_status_display }}</span>{% if b.status != 'paid' %}<div class="bl-mut">due {{ b.due }}</div>{% endif %}</td>
+<td>{% for f in b.files.all|slice:":3" %}<a href="{% url 'bill_file' f.pk %}" target="_blank">{% if f.is_image %}<img class="bl-thumb inline" src="{% url 'bill_file' f.pk %}" alt="">{% else %}<span class="bl-tag blue">PDF</span>{% endif %}</a> {% empty %}<span class="bl-mut">-</span>{% endfor %}</td>
+<td class="text-right whitespace-nowrap">{% if b.status != 'paid' %}<form method="post" action="{% url 'bill_paid' b.pk %}" class="inline">{% csrf_token %}<button class="bl-btn sm">Mark paid</button></form>{% endif %} <a class="bl-btn sm" href="{% url 'bill_edit' b.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="7" class="bl-mut">No bills yet. Press <b>+ Add bill</b>.</td></tr>{% endfor %}
+</table></div>
+</div>
+{% endblock %}

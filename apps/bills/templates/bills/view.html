@@ -1,0 +1,38 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}Bill {{ b.party }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4">
+{% include "bills/_nav.html" %}
+<div class="bl-card mb-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <div><div class="bl-h text-2xl">{{ b.party }}</div><div class="bl-mut">{{ b.get_kind_display }}{% if b.bill_no %} &middot; #{{ b.bill_no }}{% endif %} &middot; {{ b.bill_date|date:"d M Y" }}{% if b.category %} &middot; {{ b.category }}{% endif %}</div></div>
+    <span class="bl-tag {% if b.status == 'paid' %}ok{% elif b.status == 'partial' %}warn{% else %}bad{% endif %}">{{ b.get_status_display }}</span>
+    <div class="ml-auto flex gap-2">
+      {% if b.status != 'paid' %}<form method="post" action="{% url 'bill_paid' b.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'bill_view' b.pk %}"><button class="bl-btn">Mark paid</button></form>{% endif %}
+      <a class="bl-btn" href="{% url 'bill_edit' b.pk %}">Edit</a>
+    </div>
+  </div>
+  <div class="grid gap-3 md:grid-cols-4 mt-4">
+    <div><div class="bl-mut">Amount</div><div class="bl-h text-xl">&#8377;{{ b.amount }}</div></div>
+    <div><div class="bl-mut">GST included</div><div class="bl-h text-xl">&#8377;{{ b.gst_amount }}</div></div>
+    <div><div class="bl-mut">Paid</div><div class="bl-h text-xl">&#8377;{{ b.paid_amount }}{% if b.paid_on %} <span class="bl-mut">on {{ b.paid_on|date:"d M" }}</span>{% endif %}</div></div>
+    <div><div class="bl-mut">Still to pay</div><div class="bl-h text-xl">&#8377;{{ b.due }}</div></div>
+  </div>
+  {% if b.sku or b.batch %}<div class="bl-mut mt-3">Linked to: <b>{{ b.sku.sku }}</b>{% if b.batch %} / batch <b>{{ b.batch.batch_no }}</b>{% endif %}</div>{% endif %}
+  {% if b.notes %}<div class="mt-3 text-sm">{{ b.notes|linebreaksbr }}</div>{% endif %}
+</div>
+<div class="bl-card">
+  <div class="bl-h mb-3">Bill files</div>
+  {% for f in b.files.all %}
+    <div class="mb-4">
+      <div class="flex items-center gap-2 mb-1"><b class="text-sm">{{ f.name }}</b><span class="bl-mut">{{ f.size|filesizeformat }}</span>
+        <a class="bl-btn sm" href="{% url 'bill_file' f.pk %}" target="_blank">Open</a><a class="bl-btn sm" href="{% url 'bill_file' f.pk %}?dl=1">Download</a></div>
+      {% if f.is_image %}<img src="{% url 'bill_file' f.pk %}" alt="{{ f.name }}" class="max-w-full rounded-xl border border-slate-300" style="max-height:34rem">
+      {% else %}<iframe src="{% url 'bill_file' f.pk %}" class="w-full rounded-xl border border-slate-300" style="height:34rem"></iframe>{% endif %}
+    </div>
+  {% empty %}<div class="bl-mut mb-3">No file saved yet.</div>{% endfor %}
+  <form method="post" action="{% url 'bill_file_add' b.pk %}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center">{% csrf_token %}
+    <input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" class="bl-in !w-auto" required><button class="bl-btn pri">Add files</button></form>
+</div>
+</div>
+{% endblock %}

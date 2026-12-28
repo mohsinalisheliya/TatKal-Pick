@@ -1,0 +1,27 @@
+<style>
+.bl-card{border-radius:1rem;border:1px solid #e2e8f0;background:#fff;padding:1rem}
+.dark .bl-card{border-color:#1e293b;background:#0f172a}
+.bl-in{width:100%;border-radius:.6rem;border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:.45rem .65rem;font-size:.85rem}
+.dark .bl-in{background:#020617;border-color:#334155;color:#f1f5f9}
+.bl-lbl{display:block;font-size:.65rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:.2rem}
+.bl-btn{display:inline-flex;align-items:center;gap:.4rem;border-radius:.6rem;border:1px solid #cbd5e1;padding:.45rem .85rem;font-size:.8rem;font-weight:800;color:#334155;background:transparent;cursor:pointer;text-decoration:none}
+.dark .bl-btn{border-color:#334155;color:#e2e8f0}
+.bl-btn:hover{border-color:#f59e0b}
+.bl-btn.pri{background:#f59e0b;border-color:#f59e0b;color:#0f172a}
+.bl-btn.dng{color:#e11d48}
+.bl-btn.sm{padding:.25rem .6rem;font-size:.72rem}
+.bl-tbl{width:100%;font-size:.82rem;border-collapse:collapse}
+.bl-tbl th{text-align:left;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:.4rem .5rem}
+.bl-tbl td{padding:.5rem;border-top:1px solid #e2e8f0;vertical-align:top}
+.dark .bl-tbl td{border-color:#1e293b}
+.bl-tag{display:inline-block;border-radius:999px;padding:.1rem .55rem;font-size:.68rem;font-weight:800;background:#e2e8f0;color:#334155}
+.bl-tag.ok{background:#d1fae5;color:#065f46}.bl-tag.warn{background:#fef3c7;color:#92400e}.bl-tag.bad{background:#ffe4e6;color:#9f1239}.bl-tag.blue{background:#dbeafe;color:#1e40af}
+.bl-h{font-weight:900;color:#0f172a}.dark .bl-h{color:#fff}
+.bl-mut{color:#64748b;font-size:.75rem}
+.bl-thumb{width:3.2rem;height:3.2rem;object-fit:cover;border-radius:.5rem;border:1px solid #cbd5e1}
+</style>
+<div class="flex flex-wrap items-center gap-2 mb-4">
+  <h1 class="bl-h text-xl mr-3"><i class="fa-solid fa-file-invoice text-amber-500"></i> Bills</h1>
+  <a class="bl-btn" href="{% url 'bill_list' %}">All bills</a>
+  <a class="bl-btn pri" href="{% url 'bill_add' %}">+ Add bill</a>
+</div>
