@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path('', views.bill_list, name='bill_list'),
     path('add/', views.bill_add, name='bill_add'),
+    path('extract/', views.bill_extract, name='bill_extract'),
     path('export/', views.bill_csv, name='bill_csv'),
     path('batches/', views.batches_for, name='bill_batches'),
     path('<int:pk>/', views.bill_view, name='bill_view'),

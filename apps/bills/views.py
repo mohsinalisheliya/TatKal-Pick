@@ -169,3 +169,23 @@ def bill_csv(request):
         w.writerow([b.bill_date, b.get_kind_display(), b.party, b.bill_no, b.category, b.amount, b.gst_amount, b.get_status_display(),
                     b.paid_amount, b.due, b.sku.sku if b.sku else '', b.batch.batch_no if b.batch else '', b.files.count()])
     return resp
+
+
+@admin_only
+@require_POST
+def bill_extract(request):
+    """Reads an uploaded bill (PDF / photo) and returns the details it finds, to fill the form."""
+    from . import extract as ex
+    f = request.FILES.get('file')
+    if not f:
+        return JsonResponse({'error': 'No file.'}, status=400)
+    good, errs = check_files([f])
+    if errs:
+        return JsonResponse({'error': errs[0]}, status=400)
+    try:
+        res = ex.extract(f.read(), good[0][1])
+    except ex.ReadError as e:
+        return JsonResponse({'error': str(e)}, status=422)
+    except Exception:
+        return JsonResponse({'error': 'Could not read this file.'}, status=422)
+    return JsonResponse(res)
