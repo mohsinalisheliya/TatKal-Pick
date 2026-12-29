@@ -18,4 +18,4 @@ Now 4 small steps:
 3) python manage.py makemigrations stockcount
    python manage.py migrate
 4) sidebar link (admin only):  <a href="{% url 'count_list' %}">Stock Count</a>   icon: fa-clipboard-list
-""")   
+""")      
