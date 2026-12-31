@@ -1,17 +1,21 @@
 """FBP - Fulfilled by Platform (Amazon FBA, Flipkart, Meesho). Admin only."""
 import csv
+import datetime
 import json
 
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 
 from .forms import ListingForm
-from .models import PLATFORM_NAME, PLATFORMS, FBPListing, FBPMovement, FBPShipment, FBPShipmentItem
+from .models import PLATFORM_NAME, PLATFORMS, FBPBox, FBPListing, FBPMovement, FBPShipment, FBPShipmentItem
 from . import services as sv
 
 admin_only = role_required('admin')
@@ -113,49 +117,89 @@ def stock_csv(request):
 
 
 # ---------- shipments ----------
+def _s(request, k, n=80):
+    return (request.POST.get(k) or '').strip()[:n]
+
+
 @admin_only
 def shipment_new(request):
+    """Simple 3-step screen: platform + product + boxes + date, then fill each box (AWB, IDs, qty, value)."""
+    from decimal import Decimal, InvalidOperation
     from django.apps import apps as dj
     SKU = dj.get_model('sku_manager', 'JewelrySKU')
+    errors = []
+    init = {'platform': request.GET.get('platform', 'amazon'), 'sku': 0, 'date': timezone.localdate().isoformat(), 'boxes': [{}, {}][:1]}
     if request.method == 'POST':
-        plat = request.POST.get('platform')
+        P = request.POST
+        plat = P.get('platform')
+        sku = SKU.objects.filter(pk=P.get('sku') or 0).first()
         try:
-            rows = json.loads(request.POST.get('items') or '[]')
+            n = max(1, min(50, int(P.get('nboxes') or 1)))
         except ValueError:
-            rows = []
-        lines = {}
-        for r in rows:
+            n = 1
+        rows = []
+        for i in range(1, n + 1):
             try:
-                sid, q = int(r['sku']), int(r['qty'])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if q > 0:
-                lines[sid] = lines.get(sid, 0) + q
-        if plat not in PLATFORM_NAME or not lines:
-            messages.error(request, 'Choose a platform and add at least one product.')
-        else:
-            sh = FBPShipment.objects.create(
-                code=sv.next_code(plat), platform=plat, destination=request.POST.get('destination', '')[:120],
-                reference=request.POST.get('reference', '')[:80], carrier=request.POST.get('carrier', '')[:80],
-                boxes=max(1, min(200, int(request.POST.get('boxes') or 1))), notes=request.POST.get('notes', ''))
-            for sid, q in lines.items():
-                FBPShipmentItem.objects.create(shipment=sh, sku_id=sid, qty_sent=q)
-            messages.success(request, 'Draft %s created. Check it, then press "Send & take stock".' % sh.code)
+                q = int(P.get('qty_%d' % i) or 0)
+            except ValueError:
+                q = 0
+            try:
+                val = Decimal(P.get('val_%d' % i) or 0)
+            except InvalidOperation:
+                val = Decimal(0)
+            rows.append({'awb': _s(request, 'awb_%d' % i, 60), 'ref': _s(request, 'ref_%d' % i), 'fba': _s(request, 'fba_%d' % i),
+                         'qty': q, 'val': str(val)})
+        init = {'platform': plat, 'sku': sku.pk if sku else 0, 'date': P.get('date') or '', 'boxes': rows}
+        if plat not in PLATFORM_NAME:
+            errors.append('Choose a platform.')
+        if not sku:
+            errors.append('Choose a product.')
+        for i, r in enumerate(rows, 1):
+            if r['qty'] < 1:
+                errors.append('Box %d: enter the quantity.' % i)
+            if Decimal(r['val']) < 0:
+                errors.append('Box %d: value cannot be negative.' % i)
+        for key, label in (('awb', 'AWB number'), ('fba', 'FBA box ID')):
+            seen = [r[key] for r in rows if r[key]]
+            if len(seen) != len(set(seen)):
+                errors.append('The same %s is used in two boxes.' % label)
+        old = FBPBox.objects.exclude(shipment__status='cancelled')
+        for r in rows:
+            if r['awb'] and old.filter(awb=r['awb']).exists():
+                errors.append('AWB %s is already saved in another shipment.' % r['awb'])
+            if r['fba'] and old.filter(fba_box_id=r['fba']).exists():
+                errors.append('FBA box ID %s is already saved in another shipment.' % r['fba'])
+        date = None
+        if P.get('date'):
+            try:
+                date = datetime.date.fromisoformat(P.get('date'))
+            except ValueError:
+                errors.append('Check the shipping date.')
+        if not errors:
+            with transaction.atomic():
+                sh = FBPShipment.objects.create(
+                    code=sv.next_code(plat), platform=plat, boxes=n, ship_date=date,
+                    reference=next((r['ref'] for r in rows if r['ref']), ''))
+                FBPShipmentItem.objects.create(shipment=sh, sku=sku, qty_sent=sum(r['qty'] for r in rows))
+                for i, r in enumerate(rows, 1):
+                    FBPBox.objects.create(shipment=sh, number=i, awb=r['awb'], shipment_ref=r['ref'], fba_box_id=r['fba'],
+                                          qty=r['qty'], unit_value=Decimal(r['val']))
+            if P.get('action') == 'print':
+                return redirect(reverse('stickers_home') + '?type=fbp&pk=%d' % sh.pk)
+            messages.success(request, 'Draft %s saved. When the boxes are ready press "Send & take stock".' % sh.code)
             return redirect('fbp_shipment', pk=sh.pk)
-    skus = [{'id': s.pk, 'sku': s.sku, 'name': s.name, 'stock': s.stock} for s in SKU.objects.order_by('sku')]
-    pre = []
-    for part in (request.GET.get('add') or '').split(','):
-        if ':' in part:
-            a, b = part.split(':', 1)
-            if a.isdigit() and b.isdigit():
-                pre.append({'sku': int(a), 'qty': int(b)})
-    return render(request, 'fbp/shipment_form.html', _ctx(request, 'new', skus=skus, pre=pre,
-                                                          plat=request.GET.get('platform', 'amazon')))
+    skus = []
+    lp = {}
+    for l in FBPListing.objects.all():
+        lp.setdefault(l.sku_id, {})[l.platform] = float(l.price)
+    for s in SKU.objects.order_by('sku'):
+        skus.append({'id': s.pk, 'sku': s.sku, 'name': s.name, 'stock': s.stock, 'price': float(s.selling_price or 0), 'lp': lp.get(s.pk, {})})
+    return render(request, 'fbp/shipment_form.html', _ctx(request, 'new', skus=skus, init=init, errors=errors))
 
 
 @admin_only
 def shipment(request, pk):
-    sh = get_object_or_404(FBPShipment.objects.prefetch_related('items__sku', 'items__movements'), pk=pk)
+    sh = get_object_or_404(FBPShipment.objects.prefetch_related('items__sku', 'items__movements', 'box_rows'), pk=pk)
     return render(request, 'fbp/shipment.html', _ctx(request, 'home', sh=sh, listings={
         l.sku_id: l for l in FBPListing.objects.filter(platform=sh.platform)}))
 
@@ -194,6 +238,12 @@ def shipment_action(request, pk):
             sh.notes = request.POST.get('notes', '')
             sh.save()
             messages.success(request, 'Details saved.')
+        elif act == 'boxes':
+            for b in sh.box_rows.all():
+                b.awb = (request.POST.get('awb_%d' % b.pk) or '').strip()[:60]
+                b.fba_box_id = (request.POST.get('fba_%d' % b.pk) or '').strip()[:80]
+                b.save()
+            messages.success(request, 'Box details saved.')
         elif act == 'delete' and sh.status in ('draft', 'cancelled'):
             sh.delete()
             messages.success(request, 'Deleted.')

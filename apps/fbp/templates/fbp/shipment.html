@@ -18,6 +18,15 @@
   <div class="fb-mut mt-2">Cartons: {% for c in sh.carton_codes %}<a class="font-bold text-amber-600" href="{% url 'fbp_carton' c %}">{{ c }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
 </div>
 
+<form method="post" action="{% url 'fbp_shipment_do' sh.pk %}" class="fb-card mb-4 overflow-x-auto">{% csrf_token %}<input type="hidden" name="do" value="boxes">
+  <div class="fb-h mb-2">Boxes <span class="fb-mut font-semibold">{% if sh.ship_date %}&middot; ships {{ sh.ship_date|date:"d M Y" }}{% endif %}{% if sh.reference %} &middot; Shipment ID {{ sh.reference }}{% endif %}</span></div>
+  <table class="fb-tbl"><tr><th>Box</th><th>AWB number</th><th>FBA box ID</th><th>Qty</th><th>Value / unit</th><th>Box value</th></tr>
+  {% for b in sh.box_rows.all %}<tr><td><b>{{ b.code }}</b></td><td><input name="awb_{{ b.pk }}" value="{{ b.awb }}" class="fb-in"></td><td><input name="fba_{{ b.pk }}" value="{{ b.fba_box_id }}" class="fb-in"></td><td>{{ b.qty }}</td><td>{{ b.unit_value }}</td><td><b>{{ b.value }}</b></td></tr>
+  {% empty %}<tr><td colspan="6" class="fb-mut">No box details (older shipment).</td></tr>{% endfor %}
+  </table>
+  {% if sh.box_rows.all %}<div class="flex items-center gap-3 mt-3"><button class="fb-btn">Save AWB / box IDs</button><span class="fb-mut">Total value: <b>{{ sh.total_value }}</b></span></div>{% endif %}
+</form>
+
 <form method="post" action="{% url 'fbp_shipment_do' sh.pk %}">{% csrf_token %}
 <div class="fb-card mb-4 overflow-x-auto">
   <div class="fb-h mb-2">Products</div>

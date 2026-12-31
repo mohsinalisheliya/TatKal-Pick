@@ -49,6 +49,7 @@ class FBPShipment(models.Model):
     tracking = models.CharField(max_length=80, blank=True, default='')
     boxes = models.PositiveSmallIntegerField('Cartons', default=1)
     notes = models.TextField(blank=True, default='')
+    ship_date = models.DateField('Shipping date', null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     shipped_at = models.DateTimeField(null=True, blank=True)
     received_at = models.DateTimeField(null=True, blank=True)
@@ -66,6 +67,10 @@ class FBPShipment(models.Model):
     @property
     def units(self):
         return sum(i.qty_sent for i in self.items.all())
+
+    @property
+    def total_value(self):
+        return sum(b.value for b in self.box_rows.all())
 
 
 class FBPShipmentItem(models.Model):
@@ -111,3 +116,26 @@ class FBPMovement(models.Model):
 
     class Meta:
         ordering = ['-at']
+
+
+class FBPBox(models.Model):
+    """One carton of a shipment: its courier AWB, the platform's box ID, how many pieces and their value."""
+    shipment = models.ForeignKey(FBPShipment, on_delete=models.CASCADE, related_name='box_rows')
+    number = models.PositiveSmallIntegerField()
+    awb = models.CharField('AWB number', max_length=60, blank=True, default='')
+    shipment_ref = models.CharField('Shipment ID', max_length=80, blank=True, default='')
+    fba_box_id = models.CharField('FBA box ID', max_length=80, blank=True, default='')
+    qty = models.PositiveIntegerField(default=0)
+    unit_value = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ['number']
+        unique_together = [('shipment', 'number')]
+
+    @property
+    def code(self):
+        return '%s-B%d' % (self.shipment.code, self.number)
+
+    @property
+    def value(self):
+        return self.qty * self.unit_value

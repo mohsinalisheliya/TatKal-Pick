@@ -212,10 +212,11 @@ def _fbp_job(request, kind):
             return None
         copies = _int(request.GET.get('copies'), 1, 20, 1)
         n = sh.boxes
+        bx = {b.number: (b.awb, b.fba_box_id) for b in sh.box_rows.all()}
         items = [{'label': c, 'qty': copies, 'vars': {
             'carton': c, 'boxno': str(i), 'boxes': str(n), 'platform_name': sh.get_platform_display(),
             'destination': sh.destination, 'units': str(sh.units), 'date': sh.created_at.strftime('%d %b %Y'),
-            'reference': sh.reference}} for i, c in enumerate(sh.carton_codes, 1)]
+            'reference': sh.reference, 'awb': bx.get(i, ('', ''))[0], 'fba_box': bx.get(i, ('', ''))[1]}} for i, c in enumerate(sh.carton_codes, 1)]
         return {'title': 'Carton labels for ' + sh.code, 'items': items, 'back': _url_args('fbp_shipment', sh.pk)}
     L = _model('FBPListing', 'fbp')
     l = L.objects.select_related('sku').filter(pk=pk).first() if L else None
