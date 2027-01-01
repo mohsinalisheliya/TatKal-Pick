@@ -17,6 +17,7 @@ urlpatterns = [
     path('fbp/', include('fbp.urls')),  
     path('bills/', include('bills.urls')),
     path('stockcount/', include('stockcount.urls')),
+    path('scan/', include('scanner.urls')),
 ]        
 
 if settings.DEBUG:

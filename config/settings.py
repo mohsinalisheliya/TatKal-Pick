@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "fbp",
     "bills",
     "stockcount",
+    "scanner",
 ]
 
 MIDDLEWARE = [
