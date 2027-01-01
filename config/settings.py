@@ -28,7 +28,7 @@ SECRET_KEY = "django-insecure-x$6$(nq068!i5@+*=-8)s0s#vq4xrhaebr=6#^xsz_(dks&6$q
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["velfira.com", "www.velfira.com", "inv.velfira.com", "localhost", "127.0.0.1", ".trycloudflare.com"]
+ALLOWED_HOSTS = ["velfira.com", "www.velfira.com", "inv.velfira.com", "localhost", "127.0.0.1", ".trycloudflare.com", "192.168.1.12"]
 CSRF_TRUSTED_ORIGINS = [
     "https://inv.velfira.com",
     
