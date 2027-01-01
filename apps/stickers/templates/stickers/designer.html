@@ -571,10 +571,11 @@
   window.addEventListener('resize', function () { if (!window._fitT) window._fitT = setTimeout(function () { window._fitT = null; fit(); }, 200); });
 
   /* ---------- saved list ---------- */
+  function mine() { return designs.filter(function (d) { return !d.kind; }); }   /* ready-made labels (product, box, FBP) are not listed */
   function renderSaved() {
     var box = $('saved'); box.innerHTML = '';
-    if (!designs.length) { box.innerHTML = '<div class="text-xs text-slate-400 py-2">No saved stickers yet. Design one and press <b>Save</b>, or add the Velfira examples.</div>'; }
-    designs.forEach(function (d) {
+    if (!mine().length) { box.innerHTML = '<div class="text-xs text-slate-400 py-2">No saved stickers yet. Design one and press <b>Save</b>, or add the Velfira examples.</div>'; }
+    mine().forEach(function (d) {
       var r = document.createElement('div'); r.className = 'st-item' + (d.id === S.id ? ' on' : '');
       r.innerHTML = '<i class="fa-solid fa-note-sticky text-amber-500"></i><div class="min-w-0 flex-1"><div class="truncate nm"></div><div class="text-[10px] font-semibold text-slate-400">' + d.w + ' x ' + d.h + ' mm</div></div><button type="button" class="text-slate-400 hover:text-rose-500 px-1" title="Delete"><i class="fa-solid fa-trash text-[11px]"></i></button>';
       r.querySelector('.nm').textContent = d.name;
@@ -684,7 +685,7 @@
       box.appendChild(r);
     });
     var w = $('pq-warn'); w.textContent = warn; w.classList.toggle('hidden', !warn);
-    $('pq-add').innerHTML = designs.map(function (d) { return '<option value="' + d.id + '">' + d.name.replace(/</g, '&lt;') + ' (' + d.w + 'x' + d.h + ')</option>'; }).join('') || '<option value="">(no saved stickers)</option>';
+    $('pq-add').innerHTML = mine().map(function (d) { return '<option value="' + d.id + '">' + d.name.replace(/</g, '&lt;') + ' (' + d.w + 'x' + d.h + ')</option>'; }).join('') || '<option value="">(no saved stickers)</option>';
   }
 
   /* builds the printable pages: {pw, ph, pages:[DOM], count, note} */
