@@ -8,7 +8,7 @@ from .models import StickerDesign
 
 KINDS = {'sku': 'Product label (auto)', 'box': 'Storage box label (auto)',
          'fbp': 'FBP carton label (auto)', 'fbpu': 'FBP product barcode label (auto)'}
-SIZES = {'fbp': (100, 50, 1, 0)}      # width, height, across, gap  (others: 50 x 25, 2 across, 3 gap)
+SIZES = {}      # kind: (width, height, across, gap). Everything is 50 x 25, 2 across, 3 gap
 _n = [0]
 
 
@@ -35,14 +35,13 @@ def default_elements(kind, logo_url=''):
     _n[0] = 0
     if kind == 'fbp':
         return [
-            _qr(3, 5, 40, 40, '{carton}'),
-            _text(47, 3, 50, 6, 'FULFILLED BY PLATFORM', 7, bold=True, color='#444444', ls=0.3),
-            _text(47, 9, 50, 8, '{platform_name}', 14, bold=True),
-            _text(47, 19, 50, 9, '{carton}', 13, font='mono', bold=True),
-            _line(47, 29.5, 50),
-            _text(47, 31, 50, 6, 'BOX {boxno} OF {boxes}', 11, bold=True),
-            _text(47, 38, 50, 5, 'To: {destination}', 7),
-            _text(47, 43, 50, 5, '{units} units  {date}', 7),
+            _qr(1.2, 3.5, 18, 18, '{carton}'),
+            _text(20.7, 1.5, 28.1, 4, '{platform_name}', 6, bold=True, color='#444444'),
+            _text(20.7, 5.4, 28.1, 5, '{carton}', 7, font='mono', bold=True),
+            _line(20.7, 11.2, 28.1),
+            _text(20.7, 12, 28.1, 5, 'BOX {boxno} OF {boxes}', 8.5, bold=True),
+            _text(20.7, 17.2, 28.1, 3.5, '{destination}', 5),
+            _text(20.7, 20.7, 28.1, 3.5, '{units} units  {date}', 5),
         ]
     if kind == 'fbpu':
         return [
@@ -81,6 +80,10 @@ def default_elements(kind, logo_url=''):
 def ensure_design(kind, logo_url=''):
     d = StickerDesign.objects.filter(kind=kind).first()
     if d:
+        if kind == 'fbp' and d.width_mm > 50:      # the old 100 x 50 carton label becomes 50 x 25
+            d.width_mm, d.height_mm, d.cols, d.gap_mm = 50, 25, 2, 3
+            d.elements = default_elements(kind, logo_url)
+            d.save()
         return d
     w, h, c, g = SIZES.get(kind, (50, 25, 2, 3))
     d = StickerDesign(kind=kind, name=KINDS[kind], width_mm=w, height_mm=h, cols=c, gap_mm=g,
@@ -91,6 +94,8 @@ def ensure_design(kind, logo_url=''):
 
 def reset_design(d, logo_url=''):
     if d.kind in KINDS:
+        w, h, c, g = SIZES.get(d.kind, (50, 25, 2, 3))
+        d.width_mm, d.height_mm, d.cols, d.gap_mm = w, h, c, g
         d.elements = default_elements(d.kind, logo_url)
         d.save()
     return d
