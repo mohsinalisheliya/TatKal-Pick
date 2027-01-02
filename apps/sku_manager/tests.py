@@ -1565,28 +1565,6 @@ class LabelPrintingTests(TestCase):
 		)
 
 
-class InventoryUnlistTests(TestCase):
-	def setUp(self):
-		user = get_user_model().objects.create_user(username='inventory-unlist-user', password='test-password')
-		self.client.force_login(user)
-		self.listed = JewelrySKU.objects.create(name='Listed Product')
-		self.unlisted = JewelrySKU.objects.create(name='Unlisted Product', is_listed=False)
-		self.url = reverse('inventory_unlist_save')
-
-	def test_save_updates_checked_products_and_relists_unchecked_products(self):
-		response = self.client.post(self.url, {'unlist': [self.listed.pk]})
-
-		self.assertRedirects(response, reverse('inventory_list'))
-		self.listed.refresh_from_db()
-		self.unlisted.refresh_from_db()
-		self.assertFalse(self.listed.is_listed)
-		self.assertTrue(self.unlisted.is_listed)
-
-	def test_save_only_accepts_post(self):
-		response = self.client.get(self.url)
-
-		self.assertEqual(response.status_code, 405)
-
 	@override_settings(MEDIA_ROOT=tempfile.gettempdir())
 	def test_settings_upload_logo_and_label_uses_it(self):
 		logo = SimpleUploadedFile('label-logo.png', b'fake-image-data', content_type='image/png')
@@ -1660,3 +1638,26 @@ class InventoryUnlistTests(TestCase):
 		self.assertContains(response, 'Enter a valid http:// or https:// URL')
 		settings_obj.refresh_from_db()
 		self.assertEqual(settings_obj.meesho_store_url, 'https://meesho.com/store/test')
+
+
+class InventoryUnlistTests(TestCase):
+	def setUp(self):
+		user = get_user_model().objects.create_user(username='inventory-unlist-user', password='test-password')
+		self.client.force_login(user)
+		self.listed = JewelrySKU.objects.create(name='Listed Product')
+		self.unlisted = JewelrySKU.objects.create(name='Unlisted Product', is_listed=False)
+		self.url = reverse('inventory_unlist_save')
+
+	def test_save_updates_checked_products_and_relists_unchecked_products(self):
+		response = self.client.post(self.url, {'unlist': [self.listed.pk]})
+
+		self.assertRedirects(response, reverse('inventory_list'))
+		self.listed.refresh_from_db()
+		self.unlisted.refresh_from_db()
+		self.assertFalse(self.listed.is_listed)
+		self.assertTrue(self.unlisted.is_listed)
+
+	def test_save_only_accepts_post(self):
+		response = self.client.get(self.url)
+
+		self.assertEqual(response.status_code, 405)
