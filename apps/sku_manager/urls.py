@@ -20,6 +20,7 @@ urlpatterns = [
     path('inventory/', views.inventory_list, name='inventory_list'),
     path('inventory/legacy/', views.inventory_list, name='sku_inventory'), # Fixed duplicate path
     path('inventory/threshold/', views.update_universal_threshold, name='update_universal_threshold'),
+    path('inventory/unlist/save/', views.inventory_unlist_save, name='inventory_unlist_save'),
     path('inventory/product/<int:pk>/', views.product_detail, name='product_detail'),
     path('inventory/product/<int:pk>/comments/add/', views.add_product_comment, name='add_product_comment'),
 

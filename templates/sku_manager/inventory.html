@@ -3,6 +3,15 @@
 {% block title %}Inventory Stock - Tatkal Pick{% endblock %}
 
 {% block content %}
+<style>
+  #invTable .sel-col{display:none}
+  #invTable.selmode .sel-col{display:table-cell}
+  .inv-row.greyed td:not(.sel-col){opacity:.45;filter:grayscale(1)}
+  .inv-row.greyed .unl-off{pointer-events:none;cursor:not-allowed}
+  #unlistBar{display:none}
+  #unlistBar.on{display:flex}
+</style>
+<form method="POST" action="{% url 'inventory_unlist_save' %}" id="unlistForm">{% csrf_token %}
 <div class="flex flex-col h-full" style="height: calc(100vh - 40px);">
 
   <!-- ===== HEADER ===== -->
@@ -78,6 +87,10 @@
           <option value="name-asc">Name (A–Z)</option>
           <option value="name-desc">Name (Z–A)</option>
         </select>
+        <button type="button" id="unlistBtn"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs">
+          <i class="fa-solid fa-eye-slash"></i> Unlist
+        </button>
         <button type="button" id="scanBtn"
           class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-xl font-bold text-xs">
           <i class="fa-solid fa-qrcode"></i> Scan
@@ -87,9 +100,10 @@
 
     <!-- Table (scrollable within card) -->
     <div class="overflow-y-auto flex-1 min-h-0">
-      <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+      <table id="invTable" class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
         <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800 z-10">
           <tr>
+            <th class="sel-col py-2.5 px-3 w-8"></th>
             <th class="py-2.5 px-4 font-semibold">SKU ID</th>
             <th class="py-2.5 px-4 font-semibold">Product</th>
             <th class="py-2.5 px-4 font-semibold text-center">Stock</th>
@@ -98,12 +112,16 @@
         </thead>
         <tbody id="invBody" class="divide-y divide-slate-100 dark:divide-slate-800/60">
           {% for item in items %}
-            <tr class="inv-row hover:bg-slate-50 dark:hover:bg-slate-800/30 transition"
-                data-stock="{{ item.stock }}" data-name="{{ item.name|lower }}" data-sku="{{ item.sku|lower }}">
+            <tr class="inv-row hover:bg-slate-50 dark:hover:bg-slate-800/30 transition{% if not item.is_listed %} greyed{% endif %}"
+                data-stock="{{ item.stock }}" data-name="{{ item.name|lower }}" data-sku="{{ item.sku|lower }}" data-listed="{% if item.is_listed %}1{% else %}0{% endif %}">
+
+              <td class="sel-col py-2.5 px-3">
+                <input type="checkbox" name="unlist" value="{{ item.pk }}" class="unl-chk w-4 h-4 accent-amber-500 cursor-pointer" {% if not item.is_listed %}checked{% endif %} disabled>
+              </td>
 
               <!-- SKU -->
               <td class="py-2.5 px-4 font-mono font-bold">
-                <a href="{% url 'product_detail' item.pk %}" class="text-amber-600 dark:text-amber-400 hover:underline underline-offset-4" title="View details">{{ item.sku }}</a>
+                <a href="{% url 'product_detail' item.pk %}" class="unl-off text-amber-600 dark:text-amber-400 hover:underline underline-offset-4" title="View details">{{ item.sku }}</a>
               </td>
 
               <!-- Product Name + Image -->
@@ -145,7 +163,7 @@
                 <div class="inline-flex items-center gap-1.5">
                   {% if item.edit_batch_id %}
                     <a href="{% url 'stock_action' item.pk %}?edit_batch={{ item.edit_batch_id }}"
-                       class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2.5 py-1 rounded-lg font-bold transition text-[11px]">
+                       class="unl-off inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2.5 py-1 rounded-lg font-bold transition text-[11px]">
                       <i class="fa-solid fa-pen text-[10px]"></i> Edit
                     </a>
                   {% else %}
@@ -154,19 +172,20 @@
                     </span>
                   {% endif %}
                   <a href="{% url 'sku_print_label' item.pk %}" target="_blank" title="Print QR label"
-                     class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg font-bold transition text-[11px]">
+                     class="unl-off inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg font-bold transition text-[11px]">
                     <i class="fa-solid fa-tag text-[10px]"></i> Label
                   </a>
                   <a href="{% url 'stock_action' item.pk %}"
-                     class="inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg font-black transition text-[11px]">
+                     class="unl-off inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg font-black transition text-[11px]">
                     <i class="fa-solid fa-plus text-[10px]"></i> Add
                   </a>
+                  {% if not item.is_listed %}<span class="text-[10px] font-bold text-slate-400 ml-1">Unlisted</span>{% endif %}
                 </div>
               </td>
             </tr>
           {% empty %}    
             <tr>
-              <td colspan="4" class="text-center py-12 text-slate-400">
+              <td colspan="5" class="text-center py-12 text-slate-400">
                 <i class="fa-solid fa-box-open text-4xl text-slate-300 dark:text-slate-600 mb-3 block"></i>
                 <div class="text-xs font-bold text-slate-500 mb-1">No inventory records found.</div>
                 <div class="text-xs text-slate-400 mb-3">Add a product from the Products page to see it here.</div>
@@ -177,13 +196,26 @@
             </tr>
           {% endfor %}
           <tr id="noResults" class="hidden">
-            <td colspan="4" class="text-center py-8 text-slate-400 text-xs">
+            <td colspan="5" class="text-center py-8 text-slate-400 text-xs">
               <i class="fa-solid fa-magnifying-glass text-2xl text-slate-300 dark:text-slate-600 mb-2 block"></i>
               No items match your search.
             </td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div id="unlistBar" class="bg-amber-50 dark:bg-amber-950/30 border-t border-amber-200 dark:border-amber-900 px-4 py-2 items-center justify-between gap-3 flex-shrink-0">
+      <div class="text-xs text-amber-800 dark:text-amber-300">
+        <i class="fa-solid fa-circle-info mr-1"></i>
+        Tick a product to <b>unlist</b> it. Un-tick a grey product to <b>list it again</b>. <b id="unlCount">0</b> ticked.
+      </div>
+      <div class="flex gap-2">
+        <button type="button" id="unlCancel" class="px-3 py-1 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-xs font-bold">Cancel</button>
+        <button type="submit" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Save
+        </button>
+      </div>
     </div>
 
     <!-- Pagination Footer -->
@@ -202,6 +234,7 @@
     </div>
   </div>
 </div>
+</form>
 
 <!-- ===== Low Stock Limit Modal ===== -->
 <div id="limitModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 hidden">
@@ -261,6 +294,7 @@
   function applySort() {
     const c = sortSel.value;
     filtered.sort((a, b) => {
+      if (a.dataset.listed !== b.dataset.listed) return a.dataset.listed === '1' ? -1 : 1;
       if (c.startsWith('stock')) {
         const d = (+a.dataset.stock) - (+b.dataset.stock);
         return c === 'stock-asc' ? d : -d;
@@ -298,6 +332,24 @@
   document.getElementById('nextPage').addEventListener('click', () => { page++; render(); });
 
   applySort(); render();
+
+  // Unlist mode
+  const invTable = document.getElementById('invTable');
+  const unlBar   = document.getElementById('unlistBar');
+  const chks     = Array.from(document.querySelectorAll('.unl-chk'));
+  function countTicked() { document.getElementById('unlCount').textContent = chks.filter(c => c.checked).length; }
+  function setSel(on) {
+    invTable.classList.toggle('selmode', on);
+    unlBar.classList.toggle('on', on);
+    chks.forEach(c => { c.disabled = !on; });
+    countTicked();
+  }
+  document.getElementById('unlistBtn').addEventListener('click', () => setSel(true));
+  document.getElementById('unlCancel').addEventListener('click', () => location.reload());
+  chks.forEach(c => c.addEventListener('change', () => {
+    c.closest('tr').classList.toggle('greyed', c.checked);
+    countTicked();
+  }));
 
   // Limit modal
   const limitModal = document.getElementById('limitModal');

@@ -24,6 +24,8 @@ from django.db.models import Q, Count, OuterRef, Subquery, Sum, Max, Min, F, Dec
 from django.urls import reverse, NoReverseMatch
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
+from django.views.decorators.http import require_POST
+from accounts.decorators import role_required
 from django.db.models import Sum, F
 from django.utils import timezone
 from datetime import timedelta
@@ -470,7 +472,7 @@ def inventory_list(request):
 
     items = (JewelrySKU.objects.select_related('storage_box')
              .annotate(edit_batch_id=Subquery(latest_active))
-             .order_by('-id'))
+             .order_by('-is_listed', '-id'))
 
     out_count = items.filter(stock=0).count()
     low_count = items.filter(stock__gt=0, stock__lte=threshold).count()
@@ -487,6 +489,21 @@ def inventory_list(request):
     })
 
 sku_inventory = inventory_list
+
+
+@role_required('admin')
+@require_POST
+def inventory_unlist_save(request):
+    """Apply the selected listed/unlisted state to all inventory products."""
+    ids = {
+        int(raw)
+        for raw in request.POST.getlist('unlist')
+        if raw.isdigit()
+    }
+    now_unlisted = JewelrySKU.objects.filter(pk__in=ids).exclude(is_listed=False).update(is_listed=False)
+    now_listed = JewelrySKU.objects.exclude(pk__in=ids).filter(is_listed=False).update(is_listed=True)
+    messages.success(request, f"Saved: {now_unlisted} unlisted, {now_listed} listed again.")
+    return redirect('inventory_list')
 
 
 def _safe_reverse(name, *args):
