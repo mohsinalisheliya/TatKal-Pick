@@ -350,9 +350,9 @@ def product_master(request, pk=None):
 
     # Exclude current SKU from duplicate detection during edit
     if is_edit:
-        existing_skus = list(JewelrySKU.objects.exclude(pk=pk).values_list('sku', flat=True))
+        existing_skus = list(JewelrySKU.objects.filter(is_listed=True).exclude(pk=pk).values_list('sku', flat=True))
     else:
-        existing_skus = list(JewelrySKU.objects.values_list('sku', flat=True))
+        existing_skus = list(JewelrySKU.objects.filter(is_listed=True).values_list('sku', flat=True))
 
     products_count = JewelrySKU.objects.filter(is_listed=True).count()
 
@@ -395,7 +395,7 @@ def product_edit_details(request, pk):
         messages.success(request, f"✓ Details updated for {product.sku}!")
         return redirect('product_master')
 
-    existing_skus = list(JewelrySKU.objects.exclude(pk=pk).values_list('sku', flat=True))
+    existing_skus = list(JewelrySKU.objects.filter(is_listed=True).exclude(pk=pk).values_list('sku', flat=True))
 
     return render(request, 'sku_manager/product_edit.html', {
         'product': product,
@@ -445,7 +445,7 @@ def product_list_view(request):
 @login_required(login_url='login')
 def product_delete_secure(request, pk):
     """Delete a product only after confirming the current user's password."""
-    product = get_object_or_404(JewelrySKU, pk=pk)
+    product = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
 
     if request.method == 'POST':
         entered_password = request.POST.get('delete_password', '').strip()
@@ -929,7 +929,7 @@ def update_universal_threshold(request):
 
 @login_required(login_url='login')
 def toggle_product_status(request, pk):
-    product = get_object_or_404(JewelrySKU, pk=pk)
+    product = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
     if request.method == 'POST':
         product.is_listed = not product.is_listed
         product.save(update_fields=['is_listed', 'updated_at'])

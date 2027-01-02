@@ -66,7 +66,7 @@ def listings(request):
 
 @admin_only
 def listing_edit(request, pk=None):
-    obj = get_object_or_404(FBPListing, pk=pk) if pk else None
+    obj = get_object_or_404(FBPListing.objects.filter(sku__is_listed=True), pk=pk) if pk else None
     initial = {}
     if not obj:
         initial = {'platform': request.GET.get('platform', 'amazon'), 'sku': request.GET.get('sku')}

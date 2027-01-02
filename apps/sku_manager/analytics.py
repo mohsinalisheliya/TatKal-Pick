@@ -80,7 +80,7 @@ def build_payload(kind, days=0, platform_id=None, sku_id=None):
     if platform_id:
         qs = qs.filter(platform_id=platform_id)
     if sku_id:
-        qs = qs.filter(sku_id=sku_id)
+        qs = qs.filter(sku_id=sku_id, sku__is_listed=True)
 
     total = _blank()
     by_code = defaultdict(_blank)
@@ -153,7 +153,14 @@ def build_payload(kind, days=0, platform_id=None, sku_id=None):
     }
 
     if kind == 'products':
-        top_all = sorted(total['products'].items(), key=lambda kv: (-kv[1]['units'], -kv[1]['revenue']))[:10]
+        top_all = [
+            (pid, values)
+            for pid, values in sorted(
+                total['products'].items(),
+                key=lambda kv: (-kv[1]['units'], -kv[1]['revenue']),
+            )
+            if pid in {sku.pk for sku in JewelrySKU.objects.filter(is_listed=True)}
+        ][:10]
         payload['top_products'] = [
             {'name': meta[pid]['name'], 'sku': meta[pid]['sku'], 'units': v['units'], 'revenue': round(v['revenue'], 2)}
             for pid, v in top_all

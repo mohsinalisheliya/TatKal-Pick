@@ -191,6 +191,8 @@ def build_dashboard(days=30, start_date=None, end_date=None):
     top_products = []
     for pk, row in sorted(by_sku.items(), key=lambda kv: (-kv[1]['revenue'], -kv[1]['units']))[:8]:
         item = stock_by_pk.get(pk)
+        if not item or not item.is_listed:
+            continue
         top_products.append({
             'pk': pk, 'name': row['name'], 'sku': row['sku'], 'units': row['units'],
             'revenue': inr(row['revenue'], cur_sym), 'profit': inr(row['profit'], cur_sym),
