@@ -1,0 +1,104 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}New FBP shipment{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto p-4">
+{% include "fbp/_nav.html" %}
+<form method="post" id="sf" autocomplete="off">{% csrf_token %}
+  {% for e in errors %}<div class="fb-card mb-2 !border-rose-500/60 text-sm font-bold text-rose-500">{{ e }}</div>{% endfor %}
+  <div class="fb-card mb-4">
+    <div class="fb-h mb-3"><span class="fb-step">1</span> What are you sending?</div>
+    <div class="grid gap-3 md:grid-cols-12 items-end">
+      <div class="md:col-span-3"><label class="fb-lbl">Platform</label>
+        <div class="flex flex-wrap gap-1" id="plats">{% for c, n in platforms %}<button type="button" class="fb-btn plat" data-p="{{ c }}">{{ n }}</button>{% endfor %}</div><input type="hidden" name="platform" id="platform"></div>
+      <div class="md:col-span-4"><label class="fb-lbl">Product (SKU / name)</label><input list="dl" id="skuin" class="fb-in" placeholder="Type SKU or name"><input type="hidden" name="sku" id="sku"><datalist id="dl"></datalist><div class="fb-mut" id="stk"></div></div>
+      <div class="md:col-span-2"><label class="fb-lbl">Number of boxes</label>
+        <div class="flex items-center gap-2"><button type="button" class="fb-btn" id="minus">-</button><input name="nboxes" id="nboxes" readonly class="fb-in !w-14 text-center font-black"><button type="button" class="fb-btn" id="plus">+</button></div></div>
+      <div class="md:col-span-3"><label class="fb-lbl">Shipping date</label><input type="date" name="date" id="date" class="fb-in"></div>
+    </div>
+  </div>
+  <div class="fb-h mb-2 flex items-center gap-3"><span><span class="fb-step">2</span> Fill each box</span><button type="button" id="split" class="fb-btn !py-1 !px-2 !text-[11px]">Split a total evenly</button></div>
+  <div id="boxes" class="grid gap-4 md:grid-cols-2"></div>
+  <div class="fb-card mt-4 flex flex-wrap items-center gap-6">
+    <div class="fb-h"><span class="fb-step">3</span> Check &amp; save</div>
+    <div><div class="fb-mut">Boxes</div><div class="fb-h text-xl" id="s-b">0</div></div>
+    <div><div class="fb-mut">Total units</div><div class="fb-h text-xl" id="s-u">0</div></div>
+    <div><div class="fb-mut">Total value</div><div class="fb-h text-xl" id="s-v">0</div></div>
+    <div><div class="fb-mut">Stock after sending</div><div class="fb-h text-xl" id="s-s">-</div></div>
+    <div class="ml-auto flex gap-2"><button name="action" value="draft" class="fb-btn">Save as draft</button><button name="action" value="print" class="fb-btn pri">Save &amp; print box labels</button></div>
+  </div>
+  <div class="fb-mut mt-2">Nothing is taken from your stock yet. That happens when you press <b>Send &amp; take stock</b> on the next page.</div>
+</form>
+<div id="scanm" class="hidden fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center p-4">
+  <video id="scanv" playsinline class="rounded-xl max-w-full" style="max-height:60vh"></video>
+  <div class="text-white text-sm mt-3" id="scant">Point the camera at the barcode</div>
+  <button type="button" id="scanx" class="fb-btn mt-3 !bg-white">Close</button>
+</div>
+<style>.fb-step{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#f59e0b;color:#0f172a;font-weight:900;font-size:12px;align-items:center;justify-content:center;margin-right:6px}
+.fb-scan{background:#f59e0b;color:#0f172a;border-radius:.5rem;width:2.2rem;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0}
+.fb-row{display:flex;gap:.4rem}</style>
+{{ skus|json_script:"fb-skus" }}{{ init|json_script:"fb-init" }}
+<script>
+(function(){
+  var S=JSON.parse(document.getElementById('fb-skus').textContent), I=JSON.parse(document.getElementById('fb-init').textContent), by={}, byid={};
+  var dl=document.getElementById('dl'), $=function(i){return document.getElementById(i);};
+  S.forEach(function(s){var k=s.sku+' - '+s.name;by[k]=s;byid[s.id]=s;var o=document.createElement('option');o.value=k;dl.appendChild(o);});
+  var st={plat:I.platform||'amazon', sku:I.sku||0, boxes:(I.boxes&&I.boxes.length?I.boxes:[{}])};
+  $('date').value=I.date||''; $('nboxes').value=st.boxes.length;
+  var ICON='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0f172a" stroke-width="2"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4M3 8h10"/></svg>';
+  function price(){ var s=byid[st.sku]; if(!s)return 0; var lp=s.lp&&s.lp[st.plat]; return lp>0?lp:s.price; }
+  function fmt(n){return Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});}
+  function keep(){ st.boxes=Array.prototype.map.call($('boxes').children,function(c,i){ var g=function(n){return c.querySelector('[name='+n+'_'+(i+1)+']').value;}; return {awb:g('awb'),ref:g('ref'),fba:g('fba'),qty:parseInt(g('qty'))||0,val:g('val')}; }); }
+  function draw(){
+    var box=$('boxes'); box.innerHTML='';
+    st.boxes.forEach(function(b,i){
+      var n=i+1, v=(b.val===undefined||b.val===''||b.val===null)?price():b.val;
+      var d=document.createElement('div'); d.className='fb-card';
+      d.innerHTML='<div class="flex items-center gap-2 mb-3"><span class="fb-tag" style="background:#f59e0b;color:#0f172a">BOX '+n+'</span><span class="fb-mut" data-code></span></div>'+
+      '<div class="grid gap-3 grid-cols-2">'+
+      '<div><label class="fb-lbl">AWB number</label><div class="fb-row"><input name="awb_'+n+'" class="fb-in" value="'+esc(b.awb)+'" placeholder="Scan or type"><button type="button" class="fb-scan" data-f="awb_'+n+'">'+ICON+'</button></div></div>'+
+      '<div><label class="fb-lbl">Shipment ID</label><input name="ref_'+n+'" class="fb-in" value="'+esc(b.ref)+'" placeholder="same for all boxes"></div>'+
+      '<div><label class="fb-lbl">FBA box ID</label><div class="fb-row"><input name="fba_'+n+'" class="fb-in" value="'+esc(b.fba)+'" placeholder="Scan or type"><button type="button" class="fb-scan" data-f="fba_'+n+'">'+ICON+'</button></div></div>'+
+      '<div><label class="fb-lbl">Quantity in this box</label><input name="qty_'+n+'" type="number" min="1" inputmode="numeric" class="fb-in" value="'+(b.qty||'')+'"></div>'+
+      '<div><label class="fb-lbl">Value per unit</label><div class="fb-row"><input name="val_'+n+'" type="number" step="0.01" min="0" class="fb-in" value="'+v+'" readonly><button type="button" class="fb-btn !py-1 !px-2" data-edit="val_'+n+'">Edit</button></div></div>'+
+      '<div><label class="fb-lbl">Box value</label><div class="fb-in" style="border-style:dashed;font-weight:900" data-bv>-</div></div></div>';
+      box.appendChild(d);
+    });
+    calc();
+  }
+  function esc(s){return String(s==null?'':s).replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+  function calc(){
+    var u=0,v=0; Array.prototype.forEach.call($('boxes').children,function(c,i){ var n=i+1,q=parseInt(c.querySelector('[name=qty_'+n+']').value)||0, p=parseFloat(c.querySelector('[name=val_'+n+']').value)||0; u+=q; v+=q*p; c.querySelector('[data-bv]').textContent='Rs '+fmt(q*p); });
+    $('s-b').textContent=st.boxes.length; $('s-u').textContent=u; $('s-v').textContent='Rs '+fmt(v);
+    var s=byid[st.sku]; $('s-s').textContent=s?(s.stock-u>=0?(s.stock-u)+' left':'Short by '+(u-s.stock)):'-'; $('s-s').style.color=s&&s.stock-u<0?'#e11d48':''; 
+    $('stk').textContent=s?('In stock: '+s.stock):''; $('platform').value=st.plat; $('sku').value=st.sku||''; $('nboxes').value=st.boxes.length;
+    Array.prototype.forEach.call(document.querySelectorAll('.plat'),function(b){b.classList.toggle('pri',b.dataset.p===st.plat);});
+  }
+  function pick(){ var s=by[$('skuin').value]; if(s){ st.sku=s.id; keep(); st.boxes.forEach(function(b){b.val=price();}); draw(); } }
+  document.querySelectorAll('.plat').forEach(function(b){b.onclick=function(){st.plat=b.dataset.p; keep(); st.boxes.forEach(function(x){x.val=price();}); draw();};});
+  $('skuin').addEventListener('change',pick); $('skuin').addEventListener('input',function(){ if(by[$('skuin').value])pick(); });
+  if(st.sku&&byid[st.sku])$('skuin').value=byid[st.sku].sku+' - '+byid[st.sku].name;
+  $('plus').onclick=function(){keep(); if(st.boxes.length<50){var l=st.boxes[st.boxes.length-1]||{}; st.boxes.push({ref:l.ref||'',val:l.val}); draw();}};
+  $('minus').onclick=function(){keep(); if(st.boxes.length>1){st.boxes.pop(); draw();}};
+  $('split').onclick=function(){ var t=parseInt(prompt('Total quantity to split across the boxes?')); if(!t||t<1)return; keep(); var n=st.boxes.length,b=Math.floor(t/n),r=t%n; st.boxes.forEach(function(x,i){x.qty=b+(i<r?1:0);}); draw(); };
+  var bx=$('boxes');
+  bx.addEventListener('input',function(e){ var n=e.target.name||''; if(n==='ref_1'){ Array.prototype.forEach.call(bx.children,function(c,i){ if(i>0){var f=c.querySelector('[name=ref_'+(i+1)+']'); if(!f.dataset.own){f.value=e.target.value;}} }); } if(/^ref_(\d+)$/.test(n)&&n!=='ref_1')e.target.dataset.own=1; calc(); });
+  bx.addEventListener('keydown',function(e){ if(e.key==='Enter'&&e.target.tagName==='INPUT'){ e.preventDefault(); var all=Array.prototype.slice.call(bx.querySelectorAll('input:not([readonly])')),i=all.indexOf(e.target); if(all[i+1]){all[i+1].focus();all[i+1].select&&all[i+1].select();} }});
+  bx.addEventListener('click',function(e){
+    var ed=e.target.closest('[data-edit]'); if(ed){ var f=bx.querySelector('[name='+ed.dataset.edit+']'); f.readOnly=false; f.focus(); f.select(); return; }
+    var sc=e.target.closest('[data-f]'); if(sc) scan(bx.querySelector('[name='+sc.dataset.f+']'));
+  });
+  var stream=null, timer=null;
+  function stop(){ if(timer)clearInterval(timer); if(stream)stream.getTracks().forEach(function(t){t.stop();}); stream=null; $('scanm').classList.add('hidden'); }
+  $('scanx').onclick=stop;
+  function scan(field){
+    if(!('BarcodeDetector' in window)||!navigator.mediaDevices){ field.focus(); field.select(); alert('Use your barcode scanner now: the cursor is in the box. (Camera scanning works on Chrome on a phone.)'); return; }
+    var det=new BarcodeDetector(); $('scanm').classList.remove('hidden'); $('scant').textContent='Point the camera at the barcode';
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){ stream=s; var v=$('scanv'); v.srcObject=s; v.play();
+      timer=setInterval(function(){ det.detect(v).then(function(r){ if(r&&r.length){ field.value=r[0].rawValue; field.dispatchEvent(new Event('input',{bubbles:true})); stop(); } }).catch(function(){}); },350); }).catch(function(){ stop(); field.focus(); alert('Camera not allowed. Type the number or use a barcode scanner.'); });
+  }
+  $('sf').addEventListener('submit',function(e){ var n=0; if(!st.sku||!$('platform').value){ e.preventDefault(); alert('Choose the platform and the product first.'); } });
+  draw();
+})();
+</script>
+</div>
+{% endblock %}

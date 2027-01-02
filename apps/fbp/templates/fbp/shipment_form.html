@@ -90,8 +90,17 @@
   var stream=null, timer=null;
   function stop(){ if(timer)clearInterval(timer); if(stream)stream.getTracks().forEach(function(t){t.stop();}); stream=null; $('scanm').classList.add('hidden'); }
   $('scanx').onclick=stop;
+
+  function loadZ(fn){ if(window.ZXing)return fn(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload=fn; s.onerror=function(){alert('Could not load the barcode reader. It needs internet on this phone.');}; document.head.appendChild(s); }
+  function photoScan(cb){
+    var f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.setAttribute('capture','environment');
+    f.onchange=function(){ var file=f.files&&f.files[0]; if(!file)return;
+      loadZ(function(){ var h=new Map(); h.set(ZXing.DecodeHintType.TRY_HARDER,true); var r=new ZXing.BrowserMultiFormatReader(h);
+        r.decodeFromImageUrl(URL.createObjectURL(file)).then(function(x){cb(x.getText());}).catch(function(){alert('Could not read a barcode in that photo. Take it closer, straight and in good light, or type the number.');}); }); };
+    f.click();
+  }
   function scan(field){
-    if(!('BarcodeDetector' in window)||!navigator.mediaDevices){ field.focus(); field.select(); alert('Use your barcode scanner now: the cursor is in the box. (Camera scanning works on Chrome on a phone.)'); return; }
+    if(!('BarcodeDetector' in window)||!navigator.mediaDevices){ photoScan(function(t){ field.value=t; field.dispatchEvent(new Event('input',{bubbles:true})); }); return; }     /* no live camera (http page): take a photo instead */
     var det=new BarcodeDetector(); $('scanm').classList.remove('hidden'); $('scant').textContent='Point the camera at the barcode';
     navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){ stream=s; var v=$('scanv'); v.srcObject=s; v.play();
       timer=setInterval(function(){ det.detect(v).then(function(r){ if(r&&r.length){ field.value=r[0].rawValue; field.dispatchEvent(new Event('input',{bubbles:true})); stop(); } }).catch(function(){}); },350); }).catch(function(){ stop(); field.focus(); alert('Camera not allowed. Type the number or use a barcode scanner.'); });
