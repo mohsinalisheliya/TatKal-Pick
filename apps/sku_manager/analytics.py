@@ -153,19 +153,19 @@ def build_payload(kind, days=0, platform_id=None, sku_id=None):
     }
 
     if kind == 'products':
+        stock_rows = {s.pk: s for s in JewelrySKU.objects.filter(is_listed=True)}
         top_all = [
             (pid, values)
             for pid, values in sorted(
                 total['products'].items(),
                 key=lambda kv: (-kv[1]['units'], -kv[1]['revenue']),
             )
-            if pid in {sku.pk for sku in JewelrySKU.objects.filter(is_listed=True)}
+            if pid in stock_rows
         ][:10]
         payload['top_products'] = [
             {'name': meta[pid]['name'], 'sku': meta[pid]['sku'], 'units': v['units'], 'revenue': round(v['revenue'], 2)}
             for pid, v in top_all
         ]
-        stock_rows = {s.pk: s for s in JewelrySKU.objects.filter(is_listed=True)}
         if not sku_id:
             payload['slow_movers'] = [
                 {'name': s.name, 'sku': s.sku, 'stock': s.stock}
