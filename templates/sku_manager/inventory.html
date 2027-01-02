@@ -347,7 +347,11 @@
   document.getElementById('unlistBtn').addEventListener('click', () => setSel(true));
   document.getElementById('unlCancel').addEventListener('click', () => location.reload());
   chks.forEach(c => c.addEventListener('change', () => {
-    c.closest('tr').classList.toggle('greyed', c.checked);
+    const row = c.closest('tr');
+    row.classList.toggle('greyed', c.checked);
+    row.dataset.listed = c.checked ? '0' : '1';
+    applySort();
+    render();
     countTicked();
   }));
 
