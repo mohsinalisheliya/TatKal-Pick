@@ -1,0 +1,80 @@
+{% extends "sku_manager/base.html" %}
+{% block title %}Scan{% endblock %}
+{% block content %}
+<style>
+.sn-card{border-radius:1rem;border:1px solid #e2e8f0;background:#fff;padding:1rem}
+.dark .sn-card{border-color:#1e293b;background:#0f172a}
+.sn-in{width:100%;border-radius:.9rem;border:2px solid #f59e0b;background:#fff;color:#0f172a;padding:.85rem 1rem;font-size:1.15rem;font-weight:800}
+.dark .sn-in{background:#020617;color:#f8fafc}
+.sn-btn{display:inline-flex;align-items:center;gap:.4rem;border-radius:.7rem;border:1px solid #cbd5e1;padding:.5rem .9rem;font-size:.8rem;font-weight:800;color:#334155;background:transparent;cursor:pointer;text-decoration:none}
+.dark .sn-btn{border-color:#334155;color:#e2e8f0}.sn-btn:hover{border-color:#f59e0b}
+.sn-btn.pri{background:#f59e0b;border-color:#f59e0b;color:#0f172a}
+.sn-h{font-weight:900;color:#0f172a}.dark .sn-h{color:#fff}.sn-mut{color:#64748b;font-size:.75rem}
+.sn-tag{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.68rem;font-weight:800;background:#fef3c7;color:#92400e}
+.sn-tag.bad{background:#ffe4e6;color:#9f1239}
+.sn-fact{display:flex;gap:.75rem;padding:.35rem 0;border-top:1px solid #e2e8f0;font-size:.85rem}.dark .sn-fact{border-color:#1e293b}
+.sn-fact b{min-width:8.5rem;color:#64748b;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.sn-ok{box-shadow:0 0 0 3px rgba(16,185,129,.5)}.sn-no{box-shadow:0 0 0 3px rgba(225,29,72,.5)}
+</style>
+<div class="max-w-3xl mx-auto p-4">
+  <h1 class="sn-h text-xl mb-1"><i class="fa-solid fa-barcode text-amber-500"></i> Scan</h1>
+  <div class="sn-mut mb-3">Scan or type any code: product SKU, batch, storage box, FBP shipment or carton, AWB, FBA box ID, order ID, bill number.</div>
+  <form id="f" class="flex gap-2 mb-3" autocomplete="off">
+    <input id="code" class="sn-in" placeholder="Scan here, then it shows the details" autofocus inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button type="button" id="cam" class="sn-btn pri" title="Scan with the camera"><i class="fa-solid fa-camera"></i> Camera</button>
+  </form>
+  <div id="res"></div>
+  <div class="sn-card mt-4"><div class="flex items-center mb-2"><div class="sn-h">Recent scans</div><button id="clr" class="sn-btn ml-auto !py-1">Clear</button></div><div id="hist" class="flex flex-wrap gap-2"></div></div>
+</div>
+<div id="scanm" class="hidden fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center p-4">
+  <video id="scanv" playsinline class="rounded-xl max-w-full" style="max-height:60vh"></video>
+  <div class="text-white text-sm mt-3">Point the camera at a barcode or QR</div>
+  <button type="button" id="scanx" class="sn-btn mt-3 !bg-white">Close</button>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i);}, LURL="{% url 'scanner_lookup' %}", inp=$('code'), KEY='tp-scan-hist';
+  var ICON={gem:'fa-gem',box:'fa-box',archive:'fa-boxes-stacked',receipt:'fa-receipt',file:'fa-file-invoice'};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function beep(ok){ try{ var a=new (window.AudioContext||window.webkitAudioContext)(), o=a.createOscillator(), g=a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value=ok?880:220; g.gain.value=.08; o.start(); o.stop(a.currentTime+(ok?.12:.35)); }catch(e){} }
+  function hist(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];} }
+  function addHist(c){ try{ var h=hist().filter(function(x){return x!==c;}); h.unshift(c); localStorage.setItem(KEY,JSON.stringify(h.slice(0,15))); }catch(e){} drawHist(); }
+  function drawHist(){ $('hist').innerHTML=hist().map(function(c){return '<button type="button" class="sn-btn !py-1" data-c="'+esc(c)+'">'+esc(c)+'</button>';}).join('')||'<span class="sn-mut">Nothing yet.</span>'; }
+  function show(j){
+    var box=$('res'); inp.classList.remove('sn-ok','sn-no');
+    if(!j.found){ inp.classList.add('sn-no'); beep(false); box.innerHTML='<div class="sn-card"><div class="sn-h">Not found: '+esc(j.code)+'</div><div class="sn-mut mt-1">This code is not a product, batch, box, FBP shipment, AWB, order or bill in the system. Check the code and scan again.</div></div>'; return; }
+    inp.classList.add('sn-ok'); beep(true);
+    box.innerHTML=j.results.map(function(r){
+      return '<div class="sn-card mb-3"><div class="flex items-center gap-3"><i class="fa-solid '+(ICON[r.icon]||'fa-barcode')+' text-amber-500 text-xl"></i><div><div class="sn-mut">'+esc(r.type)+'</div><div class="sn-h text-xl">'+esc(r.title)+'</div><div class="sn-mut">'+esc(r.subtitle)+'</div></div>'+(r.warn?'<span class="sn-tag bad ml-auto">'+esc(r.warn)+'</span>':'')+'</div>'+
+      '<div class="mt-3">'+r.facts.map(function(f){return '<div class="sn-fact"><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>';}).join('')+'</div>'+
+      (r.links.length?'<div class="flex flex-wrap gap-2 mt-3">'+r.links.map(function(l){return '<a class="sn-btn" href="'+esc(l.url)+'">'+esc(l.label)+'</a>';}).join('')+'</div>':'')+'</div>';
+    }).join('');
+  }
+  function go(code){ code=(code||'').trim(); if(!code)return; fetch(LURL+'?code='+encodeURIComponent(code),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){ show(j); if(j.found)addHist(code); }).catch(function(){ $('res').innerHTML='<div class="sn-card sn-h">Could not reach the server.</div>'; }); inp.value=''; inp.focus(); }
+  $('f').addEventListener('submit',function(e){ e.preventDefault(); go(inp.value); });
+  $('hist').addEventListener('click',function(e){ var b=e.target.closest('[data-c]'); if(b)go(b.dataset.c); });
+  $('clr').onclick=function(){ try{localStorage.removeItem(KEY);}catch(e){} drawHist(); };
+  document.addEventListener('keydown',function(e){ var t=e.target.tagName; if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return; if(e.key.length===1){inp.focus();} });
+  var stream=null,timer=null;
+  function stop(){ if(timer)clearInterval(timer); if(stream)stream.getTracks().forEach(function(t){t.stop();}); stream=null; timer=null; $('scanm').classList.add('hidden'); }
+  $('scanx').onclick=stop;
+
+  function loadZ(fn){ if(window.ZXing)return fn(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload=fn; s.onerror=function(){alert('Could not load the barcode reader. It needs internet on this phone.');}; document.head.appendChild(s); }
+  function photoScan(cb){
+    var f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.setAttribute('capture','environment');
+    f.onchange=function(){ var file=f.files&&f.files[0]; if(!file)return;
+      loadZ(function(){ var h=new Map(); h.set(ZXing.DecodeHintType.TRY_HARDER,true); var r=new ZXing.BrowserMultiFormatReader(h);
+        r.decodeFromImageUrl(URL.createObjectURL(file)).then(function(x){cb(x.getText());}).catch(function(){alert('Could not read a barcode in that photo. Take it closer, straight and in good light, or type the number.');}); }); };
+    f.click();
+  }
+  $('cam').onclick=function(){
+    if(!('BarcodeDetector' in window)||!navigator.mediaDevices){ photoScan(go); return; }     /* no live camera (http page): take a photo instead */
+    var det=new BarcodeDetector(); $('scanm').classList.remove('hidden');
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){ stream=s; var v=$('scanv'); v.srcObject=s; v.play();
+      timer=setInterval(function(){ det.detect(v).then(function(r){ if(r&&r.length){ var c=r[0].rawValue; stop(); go(c); } }).catch(function(){}); },350); }).catch(function(){ stop(); alert('Camera not allowed. Type the code or use a barcode scanner.'); });
+  };
+  drawHist(); {% if first %}go('{{ first|escapejs }}');{% endif %}
+  inp.focus();
+})();
+</script>
+{% endblock %}

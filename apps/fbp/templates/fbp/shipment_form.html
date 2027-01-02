@@ -31,6 +31,7 @@
 <div id="scanm" class="hidden fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center p-4">
   <video id="scanv" playsinline class="rounded-xl max-w-full" style="max-height:60vh"></video>
   <div class="text-white text-sm mt-3" id="scant">Point the camera at the barcode</div>
+  <select id="camsel" class="mt-3 rounded-lg px-2 py-1 text-sm" style="max-width:90vw"></select>
   <button type="button" id="scanx" class="fb-btn mt-3 !bg-white">Close</button>
 </div>
 <style>.fb-step{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#f59e0b;color:#0f172a;font-weight:900;font-size:12px;align-items:center;justify-content:center;margin-right:6px}
@@ -89,9 +90,39 @@
   });
   var stream=null, timer=null;
   function stop(){ if(timer)clearInterval(timer); if(stream)stream.getTracks().forEach(function(t){t.stop();}); stream=null; $('scanm').classList.add('hidden'); }
-  $('scanx').onclick=stop;
+  $('scanx').onclick=function(){stop();stopLive();};
 
   function loadZ(fn){ if(window.ZXing)return fn(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload=fn; s.onerror=function(){alert('Could not load the barcode reader. It needs internet on this phone.');}; document.head.appendChild(s); }
+  var lstream=null, lloop=null;
+  function stopLive(){ if(lloop)clearInterval(lloop); if(lstream)lstream.getTracks().forEach(function(t){t.stop();}); lstream=null; lloop=null; $('scanm').classList.add('hidden'); }
+  function liveScan(cb){
+    loadZ(function(){
+      var m=$('scanm'), sel=$('camsel'), v=$('scanv'), KEY='tp-cam', c=document.createElement('canvas'), g=c.getContext('2d',{willReadFrequently:true});
+      var h=new Map(); h.set(ZXing.DecodeHintType.TRY_HARDER,true); var mf=new ZXing.MultiFormatReader(); mf.setHints(h);
+      m.classList.remove('hidden');
+      function open(id){
+        if(lloop)clearInterval(lloop); if(lstream)lstream.getTracks().forEach(function(t){t.stop();});
+        var size={width:{ideal:1280},height:{ideal:720}};
+        var cons={video:id?Object.assign({deviceId:{exact:id}},size):Object.assign({facingMode:'environment'},size)};
+        return navigator.mediaDevices.getUserMedia(cons).then(function(s){ lstream=s; v.srcObject=s; v.muted=true; return v.play(); }).then(function(){
+          lloop=setInterval(function(){
+            if(!v.videoWidth)return; c.width=v.videoWidth; c.height=v.videoHeight; g.drawImage(v,0,0);
+            try{ var r=mf.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))); var t=r.getText(); stopLive(); cb(t); }catch(e){}
+          },250);
+        });
+      }
+      function fill(){
+        navigator.mediaDevices.enumerateDevices().then(function(devs){
+          var cams=devs.filter(function(d){return d.kind==='videoinput';}), cur=lstream&&lstream.getVideoTracks()[0]?lstream.getVideoTracks()[0].getSettings().deviceId:'';
+          sel.innerHTML=cams.map(function(d,i){return '<option value="'+d.deviceId+'">'+(d.label||('Camera '+(i+1))).replace(/</g,'')+'</option>';}).join('');
+          if(cur)sel.value=cur;
+          sel.onchange=function(){ try{localStorage.setItem(KEY,sel.value);}catch(e){} open(sel.value).catch(function(){alert('That camera could not be opened.');}); };
+        });
+      }
+      var saved=''; try{saved=localStorage.getItem(KEY)||'';}catch(e){}
+      open(saved||null).catch(function(){ return open(null); }).then(fill).catch(function(){ stopLive(); alert('The camera could not be opened. Allow the camera for this site, and close other programs that use it.'); });
+    });
+  }
   function photoScan(cb){
     var f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.setAttribute('capture','environment');
     f.onchange=function(){ var file=f.files&&f.files[0]; if(!file)return;
@@ -100,7 +131,9 @@
     f.click();
   }
   function scan(field){
-    if(!('BarcodeDetector' in window)||!navigator.mediaDevices){ photoScan(function(t){ field.value=t; field.dispatchEvent(new Event('input',{bubbles:true})); }); return; }     /* no live camera (http page): take a photo instead */
+    var put=function(t){ field.value=t; field.dispatchEvent(new Event('input',{bubbles:true})); };
+    if(!navigator.mediaDevices){ photoScan(put); return; }     /* no live camera (plain http address): take a photo instead */
+    liveScan(put); return;
     var det=new BarcodeDetector(); $('scanm').classList.remove('hidden'); $('scant').textContent='Point the camera at the barcode';
     navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){ stream=s; var v=$('scanv'); v.srcObject=s; v.play();
       timer=setInterval(function(){ det.detect(v).then(function(r){ if(r&&r.length){ field.value=r[0].rawValue; field.dispatchEvent(new Event('input',{bubbles:true})); stop(); } }).catch(function(){}); },350); }).catch(function(){ stop(); field.focus(); alert('Camera not allowed. Type the number or use a barcode scanner.'); });
