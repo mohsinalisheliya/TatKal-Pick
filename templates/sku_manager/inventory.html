@@ -339,23 +339,26 @@
   const invTable = document.getElementById('invTable');
   const unlBar   = document.getElementById('unlistBar');
   const chks     = Array.from(document.querySelectorAll('.unl-chk'));
-  function countTicked() { document.getElementById('unlCount').textContent = chks.filter(c => c.checked).length; }
-  function setSel(on) {
-    invTable.classList.toggle('selmode', on);
-    unlBar.classList.toggle('on', on);
-    chks.forEach(c => { c.disabled = !on; });
-    countTicked();
+  const unlistBtn = document.getElementById('unlistBtn');
+  if (unlistBtn) {
+    function countTicked() { document.getElementById('unlCount').textContent = chks.filter(c => c.checked).length; }
+    function setSel(on) {
+      invTable.classList.toggle('selmode', on);
+      unlBar.classList.toggle('on', on);
+      chks.forEach(c => { c.disabled = !on; });
+      countTicked();
+    }
+    unlistBtn.addEventListener('click', () => setSel(true));
+    document.getElementById('unlCancel').addEventListener('click', () => location.reload());
+    chks.forEach(c => c.addEventListener('change', () => {
+      const row = c.closest('tr');
+      row.classList.toggle('greyed', c.checked);
+      row.dataset.listed = c.checked ? '0' : '1';
+      applySort();
+      render();
+      countTicked();
+    }));
   }
-  document.getElementById('unlistBtn').addEventListener('click', () => setSel(true));
-  document.getElementById('unlCancel').addEventListener('click', () => location.reload());
-  chks.forEach(c => c.addEventListener('change', () => {
-    const row = c.closest('tr');
-    row.classList.toggle('greyed', c.checked);
-    row.dataset.listed = c.checked ? '0' : '1';
-    applySort();
-    render();
-    countTicked();
-  }));
 
   // Limit modal
   const limitModal = document.getElementById('limitModal');
