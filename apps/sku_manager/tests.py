@@ -1669,3 +1669,13 @@ class InventoryUnlistTests(TestCase):
 		self.assertEqual(list(response.context['items']), [self.listed, self.unlisted])
 		self.assertContains(response, reverse('inventory_unlist_save'))
 		self.assertContains(response, 'fa-eye-slash')
+
+	def test_unlisted_products_are_hidden_from_product_pages(self):
+		response = self.client.get(reverse('product_list'))
+
+		self.assertEqual(response.status_code, 200)
+		self.assertNotContains(response, self.unlisted.sku)
+		self.assertEqual(
+			self.client.get(reverse('product_detail', args=[self.unlisted.pk])).status_code,
+			404,
+		)
