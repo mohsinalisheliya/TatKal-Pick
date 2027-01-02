@@ -87,10 +87,12 @@
           <option value="name-asc">Name (A–Z)</option>
           <option value="name-desc">Name (Z–A)</option>
         </select>
-        <button type="button" id="unlistBtn"
-          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs">
-          <i class="fa-solid fa-eye-slash"></i> Unlist
-        </button>
+        {% if role == 'admin' %}
+          <button type="button" id="unlistBtn"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs">
+            <i class="fa-solid fa-eye-slash"></i> Unlist
+          </button>
+        {% endif %}
         <button type="button" id="scanBtn"
           class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-xl font-bold text-xs">
           <i class="fa-solid fa-qrcode"></i> Scan

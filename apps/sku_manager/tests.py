@@ -1661,3 +1661,11 @@ class InventoryUnlistTests(TestCase):
 		response = self.client.get(self.url)
 
 		self.assertEqual(response.status_code, 405)
+
+	def test_inventory_places_unlisted_products_after_listed_products(self):
+		response = self.client.get(reverse('inventory_list'))
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(list(response.context['items']), [self.listed, self.unlisted])
+		self.assertContains(response, reverse('inventory_unlist_save'))
+		self.assertContains(response, 'fa-eye-slash')
