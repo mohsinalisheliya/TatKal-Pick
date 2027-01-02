@@ -25,7 +25,9 @@ class BillForm(forms.ModelForm):
         self.fields['sku'].label_from_instance = lambda o: '%s - %s' % (o.sku, o.name)
         self.fields['batch'].label = 'Batch (optional)'
         self.fields['batch'].label_from_instance = lambda o: '%s (%s)' % (o.batch_no, o.sku.sku)
-        self.fields['batch'].queryset = self.fields['batch'].queryset.select_related('sku')
+        self.fields['batch'].queryset = self.fields['batch'].queryset.filter(
+            Q(sku__is_listed=True) | Q(pk=getattr(self.instance, 'batch_id', None))
+        ).select_related('sku')
         for f in self.fields.values():
             f.widget.attrs['class'] = 'bl-in'
 

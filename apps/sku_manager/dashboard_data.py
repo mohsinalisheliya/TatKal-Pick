@@ -159,7 +159,7 @@ def build_dashboard(days=30, start_date=None, end_date=None):
     held_units = 0
     units_by_box = Counter()
     box_names = {b.pk: b for b in StorageBox.objects.all()}
-    for b in StockBatch.objects.filter(status='active', quantity__gt=0):
+    for b in StockBatch.objects.filter(status='active', quantity__gt=0, sku__is_listed=True):
         cost_value += b.quantity * _f(b.purchase_price)
         retail_value += b.quantity * _f(b.selling_price)
         if not b.sales_enabled:
@@ -312,5 +312,5 @@ def build_dashboard(days=30, start_date=None, end_date=None):
         'pending_orders': list(pending_qs.select_related('sku').order_by('-created_at')[:5]),
         'recent_dispatches': DispatchLog.objects.select_related('sku').order_by('-dispatched_at')[:10],
         'top_states': top_states, 'states_enabled': states_enabled,
-        'total_products': len(skus), 'total_stock': total_stock, 'total_boxes': len(box_names),
+        'total_products': len(listed), 'total_stock': total_stock, 'total_boxes': len(box_names),
     }
