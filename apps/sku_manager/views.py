@@ -500,8 +500,15 @@ def inventory_unlist_save(request):
         for raw in request.POST.getlist('unlist')
         if raw.isdigit()
     }
-    now_unlisted = JewelrySKU.objects.filter(pk__in=ids).exclude(is_listed=False).update(is_listed=False)
-    now_listed = JewelrySKU.objects.exclude(pk__in=ids).filter(is_listed=False).update(is_listed=True)
+    now = timezone.now()
+    now_unlisted = JewelrySKU.objects.filter(pk__in=ids).exclude(is_listed=False).update(
+        is_listed=False,
+        updated_at=now,
+    )
+    now_listed = JewelrySKU.objects.exclude(pk__in=ids).filter(is_listed=False).update(
+        is_listed=True,
+        updated_at=now,
+    )
     messages.success(request, f"Saved: {now_unlisted} unlisted, {now_listed} listed again.")
     return redirect('inventory_list')
 
