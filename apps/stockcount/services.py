@@ -6,7 +6,7 @@ from .models import StockCount, StockCountLine
 
 def products(box_ids=None, include_zero=True):
     K = dj_apps.get_model('sku_manager', 'JewelrySKU')
-    qs = K.objects.select_related('storage_box').order_by('storage_box__name', 'sku')
+    qs = K.objects.filter(is_listed=True).select_related('storage_box').order_by('storage_box__name', 'sku')
     if box_ids:
         qs = qs.filter(storage_box_id__in=box_ids)
     if not include_zero:

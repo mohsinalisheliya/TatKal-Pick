@@ -154,7 +154,7 @@ def batches_for(request):
     from django.apps import apps as dj
     B = dj.get_model('sku_manager', 'StockBatch')
     sid = request.GET.get('sku', '')
-    rows = B.objects.filter(sku_id=sid).order_by('-created_at')[:50] if sid.isdigit() else []
+    rows = B.objects.filter(sku_id=sid, sku__is_listed=True).order_by('-created_at')[:50] if sid.isdigit() else []
     return JsonResponse({'batches': [{'id': b.pk, 'name': b.batch_no} for b in rows]})
 
 

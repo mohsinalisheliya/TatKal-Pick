@@ -141,7 +141,7 @@ def record_movement(sku_id, platform, kind, qty, note=''):
 
 def stock_rows(platform=None):
     """One row per listing: how many units are at the platform, plus warnings."""
-    qs = FBPListing.objects.select_related('sku').filter(is_active=True)
+    qs = FBPListing.objects.select_related('sku').filter(is_active=True, sku__is_listed=True)
     if platform:
         qs = qs.filter(platform=platform)
     rows = []

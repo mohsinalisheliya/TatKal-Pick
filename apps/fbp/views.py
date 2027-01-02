@@ -58,7 +58,7 @@ def find_code(request):
 @admin_only
 def listings(request):
     plat = request.GET.get('platform', '')
-    qs = FBPListing.objects.select_related('sku')
+    qs = FBPListing.objects.select_related('sku').filter(sku__is_listed=True)
     if plat in PLATFORM_NAME:
         qs = qs.filter(platform=plat)
     return render(request, 'fbp/listings.html', _ctx(request, 'listings', items=qs, plat=plat))
@@ -132,7 +132,7 @@ def shipment_new(request):
     if request.method == 'POST':
         P = request.POST
         plat = P.get('platform')
-        sku = SKU.objects.filter(pk=P.get('sku') or 0).first()
+        sku = SKU.objects.filter(pk=P.get('sku') or 0, is_listed=True).first()
         try:
             n = max(1, min(50, int(P.get('nboxes') or 1)))
         except ValueError:
@@ -192,7 +192,7 @@ def shipment_new(request):
     lp = {}
     for l in FBPListing.objects.all():
         lp.setdefault(l.sku_id, {})[l.platform] = float(l.price)
-    for s in SKU.objects.order_by('sku'):
+    for s in SKU.objects.filter(is_listed=True).order_by('sku'):
         skus.append({'id': s.pk, 'sku': s.sku, 'name': s.name, 'stock': s.stock, 'price': float(s.selling_price or 0), 'lp': lp.get(s.pk, {})})
     return render(request, 'fbp/shipment_form.html', _ctx(request, 'new', skus=skus, init=init, errors=errors))
 

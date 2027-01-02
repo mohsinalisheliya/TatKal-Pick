@@ -22,7 +22,7 @@ def analytics_page(request, kind):
     return render(request, 'sku_manager/analytics.html', {
         'kind': kind,
         'platforms': Platform.objects.order_by('name'),
-        'skus': JewelrySKU.objects.order_by('name').values('pk', 'name', 'sku')[:500],
+        'skus': JewelrySKU.objects.filter(is_listed=True).order_by('name').values('pk', 'name', 'sku')[:500],
         'state_names': CODE_TO_NAME,
         'active_page': f'analytics_{kind}',
     })

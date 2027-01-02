@@ -12,6 +12,7 @@ class ListingForm(forms.ModelForm):
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
+        self.fields['sku'].queryset = self.fields['sku'].queryset.filter(is_listed=True)
         self.fields['sku'].label = 'Product'
         self.fields['sku'].label_from_instance = lambda o: '%s - %s' % (o.sku, o.name)
         for n, f in self.fields.items():

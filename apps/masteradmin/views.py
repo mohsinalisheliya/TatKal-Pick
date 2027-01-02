@@ -357,7 +357,7 @@ def stock(request):
     by_sku = {b['sku_id']: b for b in batches}
     threshold = AppSettings.get_settings().low_stock_threshold
     q = request.GET.get('q', '').strip()
-    prods = JewelrySKU.objects.all().order_by('name')
+    prods = JewelrySKU.objects.filter(is_listed=True).order_by('name')
     if q:
         prods = prods.filter(Q(name__icontains=q) | Q(sku__icontains=q) | Q(category__icontains=q))
     rows, total_units, total_cost, low, out = [], 0, Decimal('0'), 0, 0

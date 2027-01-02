@@ -165,7 +165,7 @@ def build_dashboard(days=30, start_date=None, end_date=None):
         if not b.sales_enabled:
             held_units += b.quantity
         units_by_box[b.storage_box_id] += b.quantity
-    total_stock = sum(s.stock for s in skus)
+    total_stock = sum(s.stock for s in listed)
 
     last_sale = dict(DispatchLog.objects.values_list('sku_id').annotate(m=Max('dispatched_at')))
     dead_cut = now - timedelta(days=30)

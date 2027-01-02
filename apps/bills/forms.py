@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from .models import Bill
 
@@ -17,6 +18,9 @@ class BillForm(forms.ModelForm):
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
+        self.fields['sku'].queryset = self.fields['sku'].queryset.filter(
+            Q(is_listed=True) | Q(pk=getattr(self.instance, 'sku_id', None))
+        )
         self.fields['sku'].label = 'Product (optional)'
         self.fields['sku'].label_from_instance = lambda o: '%s - %s' % (o.sku, o.name)
         self.fields['batch'].label = 'Batch (optional)'

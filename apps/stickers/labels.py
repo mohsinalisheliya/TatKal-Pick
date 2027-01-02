@@ -182,7 +182,10 @@ def build_job(request):
         title, back = 'Storage box labels', _url('box_manager')
     else:
         K = _model('JewelrySKU')
-        item = K.objects.select_related('storage_box').filter(pk=request.GET.get('pk')).first() if K else None
+        item = K.objects.select_related('storage_box').filter(
+            pk=request.GET.get('pk'),
+            is_listed=True,
+        ).first() if K else None
         if item is None:
             return {}
         batches = item.batches.all().order_by('-created_at')

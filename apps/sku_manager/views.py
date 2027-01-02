@@ -190,7 +190,7 @@ def product_master(request, pk=None):
     Unified Product Studio: Handles both Add New Product & Edit Product Details
     """
     is_edit = pk is not None
-    product = get_object_or_404(JewelrySKU, pk=pk) if is_edit else None
+    product = get_object_or_404(JewelrySKU, pk=pk, is_listed=True) if is_edit else None
     platforms = get_or_seed_platforms()
 
     def get_marketplace_rows(form_values=None):
@@ -354,7 +354,7 @@ def product_master(request, pk=None):
     else:
         existing_skus = list(JewelrySKU.objects.values_list('sku', flat=True))
 
-    products_count = JewelrySKU.objects.count()
+    products_count = JewelrySKU.objects.filter(is_listed=True).count()
 
     return render(request, 'sku_manager/products.html', {
         'is_edit': is_edit,
@@ -377,7 +377,7 @@ def product_master(request, pk=None):
 
 @login_required(login_url='login')
 def product_edit_details(request, pk):
-    product = get_object_or_404(JewelrySKU, pk=pk)
+    product = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
 
     if request.method == 'POST':
         product.category = request.POST.get('category', product.category).strip().upper()
@@ -416,7 +416,7 @@ def product_list_view(request):
         limit = 10
     limit = max(5, min(limit, 100))
 
-    products = JewelrySKU.objects.all().order_by('-created_at')
+    products = JewelrySKU.objects.filter(is_listed=True).order_by('-created_at')
 
     if search_query:
         products = products.filter(
@@ -530,7 +530,10 @@ def add_product_comment(request, pk):
 
 @login_required(login_url='login')
 def product_detail(request, pk):
-    item = get_object_or_404(JewelrySKU.objects.select_related('storage_box'), pk=pk)
+    item = get_object_or_404(
+        JewelrySKU.objects.filter(is_listed=True).select_related('storage_box'),
+        pk=pk,
+    )
     item.sync_stock_from_batches()
     threshold = AppSettings.get_settings().low_stock_threshold
 
@@ -687,7 +690,7 @@ def save_packaging_items(batch, wanted):
 # --- PART 2: Add / Edit Stock ---
 @login_required(login_url='login')
 def stock_action(request, pk):
-    item = get_object_or_404(JewelrySKU, pk=pk)
+    item = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
     item.sync_stock_from_batches()
 
     platforms = get_or_seed_platforms()
@@ -886,7 +889,7 @@ def stock_action(request, pk):
 
 @login_required(login_url='login')
 def product_batches_view(request, pk):
-    item = get_object_or_404(JewelrySKU, pk=pk)
+    item = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
     item.sync_stock_from_batches()
 
     batches = item.batches.select_related('storage_box').order_by('-created_at')
@@ -967,7 +970,7 @@ def toggle_batch_sales(request, batch_id):
 
 @login_required(login_url='login')
 def last_stock_api(request, pk):
-    item = get_object_or_404(JewelrySKU, pk=pk)
+    item = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
     item.sync_stock_from_batches()
     return JsonResponse({'stock': item.stock})
 
@@ -1183,7 +1186,10 @@ def packaging_delete(request, pk):
 
 # --- Dispatch, Scanner & Label Print ---
 def scan_dispatch(request, sku):
-    item = get_object_or_404(JewelrySKU.objects.select_related('storage_box'), sku=sku)
+    item = get_object_or_404(
+        JewelrySKU.objects.filter(is_listed=True).select_related('storage_box'),
+        sku=sku,
+    )
     item.sync_stock_from_batches()
     platforms = get_or_seed_platforms()
     price_map = {pp.platform_id: pp.price for pp in item.platform_prices.all()}
@@ -1247,7 +1253,10 @@ def sku_print_label(request, pk):
             return HttpResponseRedirect(reverse('stickers_home') + '?' + _q.urlencode())
     except Exception:
         pass
-    item = get_object_or_404(JewelrySKU.objects.select_related('storage_box'), pk=pk)
+    item = get_object_or_404(
+        JewelrySKU.objects.filter(is_listed=True).select_related('storage_box'),
+        pk=pk,
+    )
     settings_obj = AppSettings.get_settings()
     batches = list(item.batches.order_by('-created_at', '-pk'))
     batch = None
@@ -1311,7 +1320,7 @@ def sku_print_label(request, pk):
     })
 
 def sku_qr_download(request, pk):
-    item = get_object_or_404(JewelrySKU, pk=pk)
+    item = get_object_or_404(JewelrySKU, pk=pk, is_listed=True)
     qr_payload = item.sku
     qr = qrcode.QRCode(box_size=10, border=2)
     qr.add_data(qr_payload)
@@ -1344,10 +1353,13 @@ def find_product_for_seller_sku(platform, seller_sku):
     normalized_sku = normalize_seller_sku(seller_sku)
     matches = {
         product.pk: product
-        for product in JewelrySKU.objects.all()
+        for product in JewelrySKU.objects.filter(is_listed=True)
         if normalize_seller_sku(product.sku) == normalized_sku
     }
-    for mapping in MarketplaceListingSKU.objects.filter(platform=platform).select_related('sku'):
+    for mapping in MarketplaceListingSKU.objects.filter(
+        platform=platform,
+        sku__is_listed=True,
+    ).select_related('sku'):
         if normalize_seller_sku(mapping.effective_sku) == normalized_sku:
             matches[mapping.sku_id] = mapping.sku
     return next(iter(matches.values())) if len(matches) == 1 else None
@@ -1609,7 +1621,7 @@ def dispatch_marketplace_order(order_id, sku_id, customer_name, shipping_address
 
         if not str(sku_id or '').isdigit():
             raise MarketplaceOrderDispatchError('Choose a valid Tatkal Pick product.')
-        item = JewelrySKU.objects.filter(pk=sku_id).first()
+        item = JewelrySKU.objects.filter(pk=sku_id, is_listed=True).first()
         if item is None:
             raise MarketplaceOrderDispatchError('Choose a valid Tatkal Pick product.')
         customer_name = customer_name.strip()
@@ -1781,7 +1793,7 @@ def order_cancellation(request):
                 messages.error(request, 'Order ID must be 100 characters or fewer.')
                 return redirect('order_cancellation')
 
-            sku = get_object_or_404(JewelrySKU, pk=sku_id)
+            sku = get_object_or_404(JewelrySKU, pk=sku_id, is_listed=True)
             with transaction.atomic():
                 if order_id and (
                     ManualStockReturn.objects.filter(order_id=order_id).exists()
@@ -1814,7 +1826,7 @@ def order_cancellation(request):
         messages.error(request, 'Choose a valid return action.')
         return redirect('order_cancellation')
 
-    products = JewelrySKU.objects.all().order_by('-created_at')
+    products = JewelrySKU.objects.filter(is_listed=True).order_by('-created_at')
     cancelled_orders = (
         MarketplaceOrder.objects.filter(status=MarketplaceOrder.STATUS_CANCELLED)
         .select_related('sku')
@@ -2068,7 +2080,7 @@ def export_center(request):
 
     return render(request, 'sku_manager/export_center.html', {
         'active_page': 'export_center',
-        'inventory_count': JewelrySKU.objects.count(),
+        'inventory_count': JewelrySKU.objects.filter(is_listed=True).count(),
         'order_count': orders.count(),
         'dispatch_count': dispatches.count(),
         'batch_count': batches.count(),
@@ -2140,7 +2152,7 @@ def export_inventory_csv(request):
     writer = csv.writer(response)
     writer.writerow(['SKU ID', 'Product Name', 'Category', 'Style', 'Color', 'Size', 'Stock Left', 'Storage Box', 'Compartment', 'Buying Price', 'Wholesale Price', 'MRP'])
 
-    for obj in JewelrySKU.objects.select_related('storage_box').all().order_by('-created_at'):
+    for obj in JewelrySKU.objects.filter(is_listed=True).select_related('storage_box').order_by('-created_at'):
         box_name = obj.storage_box.name if obj.storage_box else 'Unassigned'
         writer.writerow([
             obj.sku, obj.name, obj.category, obj.style, obj.color, obj.size,
@@ -2267,10 +2279,10 @@ def catalog_generator(request):
     selected_category = request.GET.get('category', '').strip()
 
     # Fetch all unique categories from the database
-    categories = JewelrySKU.objects.values_list('category', flat=True).distinct().order_by('category')
+    categories = JewelrySKU.objects.filter(is_listed=True).values_list('category', flat=True).distinct().order_by('category')
 
     # Fetch ALL products
-    products = JewelrySKU.objects.all().order_by('-created_at')
+    products = JewelrySKU.objects.filter(is_listed=True).order_by('-created_at')
 
     if selected_category:
         products = products.filter(category=selected_category)
@@ -2341,7 +2353,7 @@ def workspace_tools(request):
     """Centralized hub for Catalog Generator, Storage Units, Marketplaces, and Dispatch Audit."""
     return render(request, 'sku_manager/workspace.html', {
         'active_page': 'workspace',
-        'products_count': JewelrySKU.objects.count(),
+        'products_count': JewelrySKU.objects.filter(is_listed=True).count(),
         'boxes_count': StorageBox.objects.count(),
         'platforms_count': Platform.objects.count(),
         'dispatch_count': DispatchLog.objects.count(),

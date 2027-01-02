@@ -24,7 +24,7 @@ def price_list(request):
     q = request.GET.get('q', '').strip()
     cat = request.GET.get('category', '').strip()
     missing = request.GET.get('missing') == '1'
-    qs = JewelrySKU.objects.all().order_by('category', 'name', 'sku')
+    qs = JewelrySKU.objects.filter(is_listed=True).order_by('category', 'name', 'sku')
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(sku__icontains=q) | Q(category__icontains=q) | Q(color__icontains=q))
     if cat:
@@ -32,7 +32,7 @@ def price_list(request):
     if missing:
         qs = qs.filter(Q(purchase_price=0) | Q(wholesale_price=0) | Q(selling_price=0) | Q(retail_price=0))
     page = Paginator(qs, PAGE).get_page(request.GET.get('page'))
-    cats = JewelrySKU.objects.order_by('category').values_list('category', flat=True).distinct()
+    cats = JewelrySKU.objects.filter(is_listed=True).order_by('category').values_list('category', flat=True).distinct()
     keep = request.GET.copy(); keep.pop('page', None)
     return render(request, 'pricelist/list.html', {
         'page': page, 'q': q, 'category': cat, 'missing': missing, 'categories': [c for c in cats if c],
@@ -73,7 +73,7 @@ def price_save(request):
             errors.append({'id': row.get('id') if isinstance(row, dict) else None, 'message': str(exc) or 'Invalid row'})
             continue
         with transaction.atomic():
-            sku = JewelrySKU.objects.select_for_update().filter(pk=pk).first()
+            sku = JewelrySKU.objects.select_for_update().filter(pk=pk, is_listed=True).first()
             if not sku:
                 errors.append({'id': pk, 'message': 'Product no longer exists'})
                 continue

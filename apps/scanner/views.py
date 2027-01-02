@@ -91,7 +91,7 @@ def find(code):
     if Box:
         name = c[4:].strip() if up.startswith('BOX:') else c
         for bx in Box.objects.filter(name__iexact=name)[:2]:
-            allp = list(P.objects.filter(storage_box=bx).order_by('sku')) if P else []
+            allp = list(P.objects.filter(storage_box=bx, is_listed=True).order_by('sku')) if P else []
             skus = allp[:12]
             tot = sum(s.stock for s in allp)
             out.append({'type': 'Storage box', 'icon': 'archive', 'title': bx.name, 'subtitle': '%d product(s), %d pieces' % (len(allp), tot),
@@ -99,11 +99,11 @@ def find(code):
                         'links': _links(('Print box label', _u('stickers_home', q='?type=box&box=%d' % bx.pk)), ('Box manager', _u('box_manager')))})
     # product
     if P:
-        for p in P.objects.select_related('storage_box').filter(sku__iexact=c)[:3]:
+        for p in P.objects.select_related('storage_box').filter(sku__iexact=c, is_listed=True)[:3]:
             out.append(_product(p))
     # batch number
     if B and not out:
-        for b in B.objects.select_related('sku').filter(batch_no__iexact=c)[:5]:
+        for b in B.objects.select_related('sku').filter(batch_no__iexact=c, sku__is_listed=True)[:5]:
             r = _product(b.sku)
             r['type'], r['subtitle'] = 'Batch', 'Batch %s | %d pcs | %s' % (b.batch_no, b.quantity, b.status)
             out.append(r)
@@ -128,7 +128,10 @@ def find(code):
         L = _m('fbp', 'FBPListing')
         if L:
             from django.db.models import Q
-            for l in L.objects.select_related('sku').filter(Q(barcode__iexact=c) | Q(platform_sku__iexact=c) | Q(product_id__iexact=c))[:3]:
+            for l in L.objects.select_related('sku').filter(
+                Q(barcode__iexact=c) | Q(platform_sku__iexact=c) | Q(product_id__iexact=c),
+                sku__is_listed=True,
+            )[:3]:
                 r = _product(l.sku)
                 r['type'] = 'FBP listing (%s)' % l.get_platform_display()
                 out.append(r)
